@@ -1,67 +1,87 @@
 # Kotamon Autopilot
 
-Mod non ufficiale per **KOTAMON** (Steam, giocatore singolo) che automatizza la raccolta della spazzatura e la gestione delle carte. Nata per il trofeo dei 1000 pezzi di ogni tipo di rifiuto.
+**English** | [Italiano](README.it.md)
 
-## Comandi
+An unofficial mod for **KOTAMON** (Steam, single-player) that automates trash collecting and card management. It started as a way to get the achievement for collecting 1,000 of every type of trash.
 
-| Tasto | Funzione |
+## Controls
+
+| Key | Function |
 |---|---|
-| F6 | Mostra / nascondi l'elenco dei comandi |
-| F7 | Raccoglie i rifiuti intorno a te |
-| F8 | Pilota automatico |
-| F9 | Segna il punto del garage dove lasciare i rari |
-| F10 | Pulisce e ricompone le carte, gratis |
-| F11 | Potenzia le carte (3 copie uguali diventano 1 migliore) |
+| F6 | Show / hide the list of controls |
+| F7 | Collect the trash around you |
+| F8 | Autopilot |
+| F9 | Mark the spot in the garage where rare items are dropped |
+| F10 | Clean and piece together cards, for free |
+| F11 | Upgrade cards (3 identical copies become 1 better one) |
 
-I testi seguono la lingua scelta nel gioco (17 lingue).
+On-screen text follows the language set in the game (17 languages). The translations were not reviewed by native speakers, so corrections are welcome.
 
-## Cosa fa il pilota automatico
+## What the autopilot does
 
-1. Raccoglie i rifiuti, dando la precedenza ai tipi vicini ancora sotto i 1000.
-2. Quando il sacco è pieno, lo lancia nel compattatore dal punto con il bonus migliore.
-3. Beve birra quando finisce l'energia e ricompra la scorta quando è a zero.
-4. Finiti i rifiuti, raccoglie le carte e porta gli oggetti rari in garage.
-5. Apre un nuovo cumulo e, quando sono finiti tutti, li fa ripartire.
+1. Collects trash, giving priority to nearby types still below 1,000.
+2. When the bag is full, throws it into the compactor from the spot with the best bonus.
+3. Drinks a beer when energy runs out, and restocks when there are none left.
+4. Once the trash is gone, picks up cards and carries rare items to the garage.
+5. Opens a new pile and, when all of them are done, restarts them.
 
-Aprire un cumulo cancella ciò che resta in quello vecchio, quindi il pilota non lo fa finché vede carte o rari a terra.
+## What is not "legit"
 
-## Installazione
+The mod uses the game's own functions, and achievements unlock because you really reach the amounts. Still, some things are shortcuts:
 
-1. Installa [BepInEx 6 IL2CPP x64](https://builds.bepinex.dev/projects/bepinex_be), build 794 o successiva, nella cartella del gioco.
-2. Avvia il gioco una volta e chiudilo: BepInEx genera le librerie che servono.
-3. Compila e installa, a gioco chiuso:
+- **The autopilot teleports** instead of walking.
+- **Thrown bags are guided:** their course is corrected in flight. If a throw fails, the bag is moved above the compactor and still gets the bonus.
+- **Cleaning cards with F10 is free**, while the game's automatic buttons cost money.
+- **Beer is bought in bulk**, at the normal price but without using the vending machine.
+
+## About piles
+
+Opening a pile deletes whatever is left in the old one, so the autopilot won't do it while it can see cards or rare items on the ground.
+
+## Installation
+
+There is no ready-made download yet: you build the mod from your own copy of the game. You need Windows and the [.NET SDK 10](https://dotnet.microsoft.com/download).
+
+1. **Back up your saves**, in `%USERPROFILE%\AppData\LocalLow\KotaMota Games\Kotamon`. Steam Cloud syncs broken saves too, so it is not a backup.
+2. Extract [BepInEx 6 IL2CPP x64](https://builds.bepinex.dev/projects/bepinex_be), build 794 or later, into the game folder.
+3. Start the game once and close it: BepInEx generates the libraries the mod needs.
+4. With the game closed, run this from the project folder:
 
 ```powershell
-.\compila.ps1 -Installa
+powershell -ExecutionPolicy Bypass -File .\compila.ps1 -Installa
 ```
 
-Serve il .NET SDK 10. Se lo script non trova il gioco, indica la cartella con `-Gioco "percorso"`.
+If the script can't find the game, add `-Gioco "path to the game folder"`.
 
-**Prima di usarla fai una copia dei salvataggi**, in `%USERPROFILE%\AppData\LocalLow\KotaMota Games\Kotamon`. Steam Cloud sincronizza anche un salvataggio rovinato.
+To remove the mod, delete `BepInEx\plugins\RaccoltaAutomatica.dll`.
 
-Per toglierla, cancella `BepInEx\plugins\RaccoltaAutomatica.dll`.
+## Settings
 
-## Configurazione
+After the first start, in `BepInEx\config\locale.kotamon.raccolta.cfg`:
 
-Dopo il primo avvio, in `BepInEx\config\locale.kotamon.raccolta.cfg`:
-
-| Voce | Predefinito | Significato |
+| Setting | Default | Meaning |
 |---|---|---|
-| `Raggio` | 4 | Distanza di raccolta, in metri |
-| `Obiettivo` | 1000 | Pezzi per tipo richiesti dal trofeo |
-| `RiservaSoldi` | 0 | Soldi da non spendere in birra |
-| `LanciaSacchi` | true | Lancia i sacchi invece di consegnarli |
-| `MostraComandi` | true | Mostra l'elenco dei comandi |
-| `Garage` | vuoto | Punto segnato con F9 |
+| `Raggio` | 4 | Collecting distance, in metres |
+| `Obiettivo` | 1000 | Items per type needed for the achievement |
+| `RiservaSoldi` | 0 | Money not to spend on beer |
+| `LanciaSacchi` | true | Throw bags instead of handing them in |
+| `MostraComandi` | true | Show the list of controls |
+| `Garage` | empty | Spot marked with F9 |
 
-## Struttura
+## Project layout
 
-- `src/RaccoltaAutomatica.cs`: la mod
-- `src/Testi.cs`: le traduzioni
-- `strumenti/controllo`: verifica che la mod non chiami funzioni assenti dal gioco
-- `strumenti/prova_testi`: verifica che ogni lingua abbia tutti i testi
-- `compila.ps1`: copia le librerie dal gioco, compila, controlla e installa
+The code, its comments and the log are in Italian.
 
-Le librerie del gioco non sono incluse: lo script le copia dalla tua installazione in `lib/`, che Git ignora.
+- `src/RaccoltaAutomatica.cs`: the mod
+- `src/Testi.cs`: translations
+- `strumenti/controllo`: checks that the mod doesn't call functions missing from the game
+- `strumenti/prova_testi`: checks that every language has all the texts
+- `compila.ps1`: copies the libraries from the game, then builds, checks and installs
 
-Provata con Kotamon su Unity 6000.4.1f1. Un aggiornamento del gioco può romperla: di solito basta avviarlo una volta e ricompilare.
+The game's libraries are not included: the script copies them from your installation into `lib/`, which Git ignores.
+
+Tested with KOTAMON on Unity 6000.4.1f1. A game update may break the mod: usually it is enough to start the game once and build again.
+
+## License
+
+[MIT](LICENSE). Unofficial project, not affiliated with KotaMota Games or Polnoch. KOTAMON and its contents belong to their respective owners.
