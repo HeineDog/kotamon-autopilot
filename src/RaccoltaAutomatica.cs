@@ -21,7 +21,7 @@ using UnityEngine;
 
 namespace RaccoltaAutomatica
 {
-    [BepInPlugin("locale.kotamon.raccolta", "Raccolta Automatica", "3.8.1")]
+    [BepInPlugin("locale.kotamon.raccolta", "Raccolta Automatica", "3.8.2")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource L;
@@ -76,13 +76,15 @@ namespace RaccoltaAutomatica
         private float _cleanWait, _cleanSince;
         private CleanTable _table;
         private int _throwStep, _throwMisses, _throwReward, _bonus;
-        private bool _throwOff, _spotReady;
+        private bool _throwOff;
+        private float _retryThrows;
+        private string _loggedSpot = "";
         private float _throwEnd, _throwAngle, _throwArrive, _throwSpeed, _nextTrail, _closest;
         private string _trail = "";
         private Vector3 _throwFeet, _throwAim;
         private int _bagLayer = -1;
         private float _bagOffset = 0.6f;      // il gioco misura dal sacco in mano, non dai piedi: corretto al primo lancio
-        private readonly List<Vector3> _badSpots = new List<Vector3>();
+        private readonly List<KeyValuePair<float, Vector3>> _badSpots = new List<KeyValuePair<float, Vector3>>();      // scadenza e punto
         private readonly Dictionary<string, int> _blockers = new Dictionary<string, int>();
         private BagPickup _thrown;
         private float _nextLanguage;
@@ -181,8 +183,8 @@ namespace RaccoltaAutomatica
             _missing = null;
             _nextMissing = 0f;
             _types.Clear();
-            _throwStep = _throwMisses = 0;
-            _throwOff = _spotReady = false;
+            _throwStep = 0;
+            ResetThrows();
             _thrown = null;
             _nextShop = _nextLock = 0f;
             _carry = null;
@@ -236,6 +238,7 @@ namespace RaccoltaAutomatica
                 if (_dumpTries >= 4) { Plugin.L.LogError("Il compattatore non prende il sacco: pilota spento"); SetAuto(false); return true; }
                 if (_can == null || !_can.gameObject.activeInHierarchy) _can = UnityEngine.Object.FindObjectOfType<TrashCan>();
                 if (_can == null) { Plugin.L.LogError("Compattatore non trovato: pilota spento"); SetAuto(false); return true; }
+                if (_throwOff && now >= _retryThrows) ResetThrows();
                 if (Plugin.ThrowBags.Value && !_throwOff && StartThrow(now)) return true;
                 Vector3 can = _can.transform.position;
                 Vector3 side = Origin() - can;
@@ -622,7 +625,9 @@ namespace RaccoltaAutomatica
             var data = _player._junkBagData;
             if (data == null || data.Prefab == null) return _motor._collisionMask.value;
             // Gli strati del solo prefab non bastano: il sacco lanciato ne usa un altro. Si sommano gli ostacoli del personaggio.
-            int layer = data.Prefab.gameObject.layer, mask = _motor._collisionMask.value;
+            // I rifiuti nei cumuli stanno su strati propri: senza questi un cumulo in mezzo non si vedrebbe.
+            int junk = _ray._junkLayerMask.value | _player._pickupLayerMask.value;
+            int layer = data.Prefab.gameObject.layer, mask = _motor._collisionMask.value | junk;
             for (int i = 0; i < 32; i++)
                 if (!Physics.GetIgnoreLayerCollision(layer, i) || (_bagLayer >= 0 && !Physics.GetIgnoreLayerCollision(_bagLayer, i))) mask |= 1 << i;
             int self = _motor.gameObject.layer;
@@ -670,7 +675,7 @@ namespace RaccoltaAutomatica
                     Vector3 feet = Ground(p, can.y);
                     if (Mathf.Abs(feet.y - can.y) > 2.5f || Physics.CheckSphere(feet + Vector3.up * 1f, 0.35f, mask, QueryTriggerInteraction.Ignore)) continue;
                     bool bad = false;
-                    foreach (Vector3 s0 in _badSpots) if (Vector3.Distance(s0, feet) < 2.5f) { bad = true; break; }
+                    foreach (var s0 in _badSpots) if (Vector3.Distance(s0.Value, feet) < 2.5f) { bad = true; break; }
                     // Serve spazio intorno: uno SphereCast non vede cio che tocca gia in partenza.
                     if (bad || Physics.CheckSphere(feet + Vector3.up * 1.4f, 0.8f, bagMask, QueryTriggerInteraction.Ignore)) continue;
                     int reward = settings.GetReward(Vector3.Distance(feet, can) - _bagOffset);
@@ -694,6 +699,9 @@ namespace RaccoltaAutomatica
                     }
                 }
             }
+            string spot = _throwReward + "@" + _throwFeet.ToString();
+            if (spot == _loggedSpot) return _throwReward > 0;
+            _loggedSpot = spot;
             Plugin.L.LogInfo("Lancio: fasce" + table + " | punti provati " + tested + " in " + timer.ElapsedMilliseconds + " ms | scelto "
                 + (_throwReward > 0 ? _throwFeet.ToString() + " " + Vector3.Distance(_throwFeet, can).ToString("0.0") + "m, bonus " + _throwReward + ", angolo " + _throwAngle : "nessuno"));
             var worst = new List<KeyValuePair<string, int>>(_blockers);
@@ -706,15 +714,21 @@ namespace RaccoltaAutomatica
             return _throwReward > 0;
         }
 
+        // Cumuli cambiati: gli errori di prima non valgono piu.
+        private void ResetThrows()
+        {
+            _throwOff = false;
+            _throwMisses = 0;
+            _badSpots.Clear();
+        }
+
         private bool StartThrow(float now)
         {
             var bag = _player._activeBag;
             if (bag == null || !bag.IsAtLeastHalfFull) return false;
-            if (!_spotReady)
-            {
-                if (!FindThrowSpot()) { _throwOff = true; return false; }
-                _spotReady = true;
-            }
+            // Si ricalcola a ogni sacco: i cumuli cambiano e possono liberare un punto migliore.
+            _badSpots.RemoveAll(s => now >= s.Key);
+            if (!FindThrowSpot()) return false;
             Teleport(_throwFeet);
             Vector3 view = _throwAim - (_throwFeet + Vector3.up * 1.5f);
             if (_look == null) _look = UnityEngine.Object.FindObjectOfType<PlayerCameraController>();
@@ -728,9 +742,8 @@ namespace RaccoltaAutomatica
         private void ThrowFailed(string why)
         {
             _throwMisses++;
-            _spotReady = false;
-            _badSpots.Add(_throwFeet);
-            if (_throwMisses >= 5) _throwOff = true;
+            _badSpots.Add(new KeyValuePair<float, Vector3>(Time.unscaledTime + 600f, _throwFeet));
+            if (_throwMisses >= 5) { _throwOff = true; _retryThrows = Time.unscaledTime + 600f; }
             Plugin.L.LogWarning("Lancio non riuscito: " + why + (_throwOff ? ". Torno alla consegna a mano" : ""));
         }
 
@@ -753,7 +766,6 @@ namespace RaccoltaAutomatica
                 {
                     Plugin.L.LogInfo("Distanza misurata dal gioco " + real.ToString("0.00") + "m: scarto " + _bagOffset.ToString("0.00") + " -> " + offset.ToString("0.00") + ", ricalcolo il punto");
                     _bagOffset = offset;
-                    _spotReady = false;
                 }
                 _throwStep = 2;
                 _throwEnd = now + 1f;
@@ -839,6 +851,7 @@ namespace RaccoltaAutomatica
         private void TakeBagBack(float now)
         {
             _throwOff = true;
+            _retryThrows = now + 600f;
             _throwStep = 0;
             _wait = now + 1.5f;
             if (_thrown == null || !_thrown.gameObject.activeInHierarchy) { _thrown = null; return; }
@@ -1118,6 +1131,7 @@ namespace RaccoltaAutomatica
                 Plugin.L.LogInfo("Apro il cumulo " + zone.JunkZone.Id);
                 _opened++;
                 zone.Buy(_player.Character);
+                ResetThrows();
                 _skip.Clear(); _pickTries.Clear();
                 _nextList = now + 6f;
                 _wait = now + 6f;
@@ -1143,6 +1157,7 @@ namespace RaccoltaAutomatica
                 }
                 if (!progress.TryConsumeZonesCompleteComics()) return;
                 progress.ResetAllZonesAndLocks();
+                ResetThrows();
                 _resets++;
                 _takenAtReset = _taken;
                 _openTries = 0;
