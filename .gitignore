@@ -1,0 +1,12 @@
+# Librerie copiate dal gioco: non vanno ridistribuite
+lib/
+# Risultati della compilazione
+bin/
+obj/
+dist/
+*.dll
+# Salvataggi e file locali
+backup_salvataggi_*/
+*.bak
+*.log
+.vs/
