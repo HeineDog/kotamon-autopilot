@@ -1,11 +1,11 @@
-# Librerie copiate dal gioco: non vanno ridistribuite
+# Libraries copied from the game: not to be redistributed
 lib/
-# Risultati della compilazione
+# Build output
 bin/
 obj/
 dist/
 *.dll
-# Salvataggi e file locali
+# Saves and local files
 backup_salvataggi_*/
 *.bak
 *.log

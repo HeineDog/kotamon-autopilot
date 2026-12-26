@@ -48,16 +48,16 @@ There is no ready-made download yet: you build the mod from your own copy of the
 4. With the game closed, run this from the project folder:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\compila.ps1 -Installa
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Install
 ```
 
-If the script can't find the game, add `-Gioco "path to the game folder"`.
+If the script can't find the game, add `-GameDir "path to the game folder"`.
 
-To remove the mod, delete `BepInEx\plugins\RaccoltaAutomatica.dll`.
+To remove the mod, delete `BepInEx\plugins\KotamonAutopilot.dll`.
 
 ## Settings
 
-After the first start, in `BepInEx\config\locale.kotamon.raccolta.cfg`:
+After the first start, in `BepInEx\config\locale.kotamon.raccolta.cfg`. The names are in Italian, from the first versions, so that existing settings keep working.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -70,13 +70,11 @@ After the first start, in `BepInEx\config\locale.kotamon.raccolta.cfg`:
 
 ## Project layout
 
-The code, its comments and the log are in Italian.
-
-- `src/RaccoltaAutomatica.cs`: the mod
-- `src/Testi.cs`: translations
-- `strumenti/controllo`: checks that the mod doesn't call functions missing from the game
-- `strumenti/prova_testi`: checks that every language has all the texts
-- `compila.ps1`: copies the libraries from the game, then builds, checks and installs
+- `src/Autopilot.cs`: the mod
+- `src/Texts.cs`: translations
+- `tools/check-calls`: checks that the mod doesn't call functions missing from the game
+- `tools/check-texts`: checks that every language has all the texts
+- `build.ps1`: copies the libraries from the game, then builds, checks and installs
 
 The game's libraries are not included: the script copies them from your installation into `lib/`, which Git ignores.
 

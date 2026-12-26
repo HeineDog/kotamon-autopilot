@@ -45,14 +45,14 @@ Aprire un cumulo cancella ciò che resta in quello vecchio, quindi il pilota non
 3. Compila e installa, a gioco chiuso:
 
 ```powershell
-.\compila.ps1 -Installa
+.\build.ps1 -Install
 ```
 
-Serve il .NET SDK 10. Se lo script non trova il gioco, indica la cartella con `-Gioco "percorso"`.
+Serve il .NET SDK 10. Se lo script non trova il gioco, indica la cartella con `-GameDir "percorso"`.
 
 **Prima di usarla fai una copia dei salvataggi**, in `%USERPROFILE%\AppData\LocalLow\KotaMota Games\Kotamon`. Steam Cloud sincronizza anche un salvataggio rovinato.
 
-Per toglierla, cancella `BepInEx\plugins\RaccoltaAutomatica.dll`.
+Per toglierla, cancella `BepInEx\plugins\KotamonAutopilot.dll`.
 
 ## Configurazione
 
@@ -69,11 +69,11 @@ Dopo il primo avvio, in `BepInEx\config\locale.kotamon.raccolta.cfg`:
 
 ## Struttura
 
-- `src/RaccoltaAutomatica.cs`: la mod
-- `src/Testi.cs`: le traduzioni
-- `strumenti/controllo`: verifica che la mod non chiami funzioni assenti dal gioco
-- `strumenti/prova_testi`: verifica che ogni lingua abbia tutti i testi
-- `compila.ps1`: copia le librerie dal gioco, compila, controlla e installa
+- `src/Autopilot.cs`: la mod
+- `src/Texts.cs`: le traduzioni
+- `tools/check-calls`: verifica che la mod non chiami funzioni assenti dal gioco
+- `tools/check-texts`: verifica che ogni lingua abbia tutti i testi
+- `build.ps1`: copia le librerie dal gioco, compila, controlla e installa
 
 Le librerie del gioco non sono incluse: lo script le copia dalla tua installazione in `lib/`, che Git ignora.
 

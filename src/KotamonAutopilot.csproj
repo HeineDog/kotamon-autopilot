@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Usa solo le librerie copiate in lib/ da compila.ps1: niente pacchetti da scaricare. -->
+  <!-- Only uses the libraries copied to lib/ by build.ps1: no packages to download. -->
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
-    <AssemblyName>RaccoltaAutomatica</AssemblyName>
+    <AssemblyName>KotamonAutopilot</AssemblyName>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
@@ -16,6 +16,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="..\lib\dotnet\*.dll" Private="false" />
-    <Reference Include="..\lib\gioco\*.dll" Private="false" />
+    <Reference Include="..\lib\game\*.dll" Private="false" />
   </ItemGroup>
 </Project>

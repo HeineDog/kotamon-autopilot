@@ -1,18 +1,18 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace RaccoltaAutomatica
+namespace KotamonAutopilot
 {
-    // Traduce i testi a schermo partendo dall'italiano. Il segno # sta per un numero.
-    public static class Testi
+    // Translates the on-screen texts, which are written in English in the code. The # sign stands for a number.
+    public static class Texts
     {
-        private const string Keys = "COMANDI MOD|Mostra / nascondi comandi|Raccogli intorno a te|Pilota automatico|Segna il garage|Pulisci le carte|Potenzia le carte|PILOTA AUTOMATICO|RACCOLTA|PULIZIA CARTE|POTENZIAMENTO CARTE|ferma|Pezzi|Sacchi|Birre|Carte|Rari|Cumuli|Bonus lanci|Scambi fatti|Carte finite|SOTTO I # NEI CUMULI|qui #|e altri #|attiva|mi sposto|butto il sacco|lancio il sacco|bevo una birra|sta bevendo|attendo il sacco|BIRRE FINITE: aspetto che torni energia|compro birra|raccolgo le carte|prendo un oggetto raro|porto in garage|apro un nuovo cumulo|il cumulo si sta aprendo|faccio ripartire i cumuli|FINITO: cumuli non ancora rigenerabili|RARI A TERRA: vai in garage e premi F9|in pausa (menu)|in attesa della partita|prendi in mano un sacco|SACCO PIENO|ENERGIA FINITA|niente da raccogliere qui|attendo i cumuli|garage segnato|garage non segnato (F9)|garage pieno: posa l oggetto a mano|oggetto da prendere a mano|controlla cosa hai in mano|potenzio le carte|chiudi prima l album|nessun altra carta potenziabile|fermato da te|FINITO|preparo il tavolo|apro il tavolo|pulisco una carta|ricompongo una carta|carta pronta|da pulire #, pezzi #|carta #";
+        private const string Keys = "MOD CONTROLS|Show / hide controls|Collect around you|Autopilot|Mark the garage|Clean cards|Upgrade cards|AUTOPILOT|COLLECTING|CLEANING CARDS|UPGRADING CARDS|to stop|Items|Bags|Beers|Cards|Rares|Piles|Throw bonus|Swaps done|Cards done|UNDER # IN THE PILES|# here|and # more|working|moving|dumping the bag|throwing the bag|drinking a beer|drinking|waiting for the bag|OUT OF BEER: waiting for energy|buying beer|picking up cards|grabbing a rare item|taking it to the garage|opening a new pile|the pile is opening|restarting the piles|DONE: piles can't restart yet|RARES ON THE GROUND: go to the garage and press F9|paused (menu)|waiting for a game|hold a bag|BAG FULL|OUT OF ENERGY|nothing to collect here|waiting for the piles|garage marked|garage not marked (F9)|garage full: drop the item yourself|item to pick up by hand|check what you're holding|upgrading cards|close the album first|no more cards to upgrade|stopped by you|DONE|preparing the table|opening the table|cleaning a card|piecing a card together|card ready|to clean #, parts #|card #";
 
         private static readonly Dictionary<string, string> Table = new Dictionary<string, string>
         {
-            { "en", "MOD CONTROLS|Show / hide controls|Collect around you|Autopilot|Mark the garage|Clean cards|Upgrade cards|AUTOPILOT|COLLECTING|CLEANING CARDS|UPGRADING CARDS|to stop|Items|Bags|Beers|Cards|Rares|Piles|Throw bonus|Swaps done|Cards done|UNDER # IN THE PILES|# here|and # more|working|moving|dumping the bag|throwing the bag|drinking a beer|drinking|waiting for the bag|OUT OF BEER: waiting for energy|buying beer|picking up cards|grabbing a rare item|taking it to the garage|opening a new pile|the pile is opening|restarting the piles|DONE: piles can't restart yet|RARES ON THE GROUND: go to the garage and press F9|paused (menu)|waiting for a game|hold a bag|BAG FULL|OUT OF ENERGY|nothing to collect here|waiting for the piles|garage marked|garage not marked (F9)|garage full: drop the item yourself|item to pick up by hand|check what you're holding|upgrading cards|close the album first|no more cards to upgrade|stopped by you|DONE|preparing the table|opening the table|cleaning a card|piecing a card together|card ready|to clean #, parts #|card #" },
+            { "it", "COMANDI MOD|Mostra / nascondi comandi|Raccogli intorno a te|Pilota automatico|Segna il garage|Pulisci le carte|Potenzia le carte|PILOTA AUTOMATICO|RACCOLTA|PULIZIA CARTE|POTENZIAMENTO CARTE|ferma|Pezzi|Sacchi|Birre|Carte|Rari|Cumuli|Bonus lanci|Scambi fatti|Carte finite|SOTTO I # NEI CUMULI|qui #|e altri #|attiva|mi sposto|butto il sacco|lancio il sacco|bevo una birra|sta bevendo|attendo il sacco|BIRRE FINITE: aspetto che torni energia|compro birra|raccolgo le carte|prendo un oggetto raro|porto in garage|apro un nuovo cumulo|il cumulo si sta aprendo|faccio ripartire i cumuli|FINITO: cumuli non ancora rigenerabili|RARI A TERRA: vai in garage e premi F9|in pausa (menu)|in attesa della partita|prendi in mano un sacco|SACCO PIENO|ENERGIA FINITA|niente da raccogliere qui|attendo i cumuli|garage segnato|garage non segnato (F9)|garage pieno: posa l'oggetto a mano|oggetto da prendere a mano|controlla cosa hai in mano|potenzio le carte|chiudi prima l'album|nessun'altra carta potenziabile|fermato da te|FINITO|preparo il tavolo|apro il tavolo|pulisco una carta|ricompongo una carta|carta pronta|da pulire #, pezzi #|carta #" },
             { "fr", "COMMANDES DU MOD|Afficher / masquer les commandes|Ramasser autour de vous|Pilote automatique|Marquer le garage|Nettoyer les cartes|Améliorer les cartes|PILOTE AUTOMATIQUE|RAMASSAGE|NETTOYAGE DES CARTES|AMÉLIORATION DES CARTES|pour arrêter|Objets|Sacs|Bières|Cartes|Rares|Tas|Bonus de lancer|Échanges faits|Cartes finies|MOINS DE # DANS LES TAS|# ici|et # autres|en cours|déplacement|je jette le sac|je lance le sac|je bois une bière|en train de boire|j'attends le sac|PLUS DE BIÈRE : j'attends l'énergie|achat de bière|ramassage des cartes|je prends un objet rare|je l'emmène au garage|ouverture d'un nouveau tas|le tas s'ouvre|je relance les tas|FINI : les tas ne peuvent pas encore repartir|RARES AU SOL : allez au garage et appuyez sur F9|en pause (menu)|en attente d'une partie|prenez un sac en main|SAC PLEIN|PLUS D'ÉNERGIE|rien à ramasser ici|j'attends les tas|garage marqué|garage non marqué (F9)|garage plein : posez l'objet vous-même|objet à prendre à la main|vérifiez ce que vous tenez|amélioration des cartes|fermez d'abord l'album|plus de cartes à améliorer|arrêté par vous|FINI|je prépare la table|j'ouvre la table|je nettoie une carte|je recolle une carte|carte prête|à nettoyer #, morceaux #|carte #" },
             { "de", "MOD-STEUERUNG|Steuerung ein-/ausblenden|In der Nähe sammeln|Autopilot|Garage markieren|Karten reinigen|Karten aufwerten|AUTOPILOT|SAMMELN|KARTENREINIGUNG|KARTENAUFWERTUNG|zum Stoppen|Teile|Säcke|Biere|Karten|Seltene|Haufen|Wurfbonus|Tausche|Fertige Karten|UNTER # IN DEN HAUFEN|# hier|und # weitere|aktiv|bewege mich|entsorge den Sack|werfe den Sack|trinke ein Bier|trinkt gerade|warte auf den Sack|KEIN BIER: warte auf Energie|kaufe Bier|sammle Karten ein|hole einen seltenen Gegenstand|bringe es in die Garage|öffne einen neuen Haufen|Haufen wird geöffnet|starte die Haufen neu|FERTIG: Haufen noch nicht erneuerbar|SELTENES AM BODEN: geh zur Garage und drücke F9|pausiert (Menü)|warte auf ein Spiel|nimm einen Sack in die Hand|SACK VOLL|KEINE ENERGIE|hier gibt es nichts|warte auf die Haufen|Garage markiert|Garage nicht markiert (F9)|Garage voll: bitte selbst ablegen|von Hand aufheben|prüfe, was du hältst|werte Karten auf|schließe zuerst das Album|keine Karten mehr aufwertbar|von dir gestoppt|FERTIG|bereite den Tisch vor|öffne den Tisch|reinige eine Karte|setze eine Karte zusammen|Karte fertig|zu reinigen #, Teile #|Karte #" },
             { "es", "CONTROLES DEL MOD|Mostrar / ocultar controles|Recoger a tu alrededor|Piloto automático|Marcar el garaje|Limpiar cartas|Mejorar cartas|PILOTO AUTOMÁTICO|RECOGIDA|LIMPIEZA DE CARTAS|MEJORA DE CARTAS|para parar|Objetos|Bolsas|Cervezas|Cartas|Raros|Montones|Bonus de tiro|Cambios hechos|Cartas listas|MENOS DE # EN LOS MONTONES|# aquí|y # más|en marcha|me muevo|tiro la bolsa|lanzo la bolsa|bebo una cerveza|bebiendo|espero la bolsa|SIN CERVEZA: espero energía|compro cerveza|recojo las cartas|cojo un objeto raro|lo llevo al garaje|abro un montón nuevo|el montón se está abriendo|reinicio los montones|FIN: los montones aún no se reinician|RAROS EN EL SUELO: ve al garaje y pulsa F9|en pausa (menú)|esperando una partida|coge una bolsa|BOLSA LLENA|SIN ENERGÍA|nada que recoger aquí|espero los montones|garaje marcado|garaje sin marcar (F9)|garaje lleno: deja tú el objeto|objeto para coger a mano|mira qué llevas en la mano|mejorando cartas|cierra antes el álbum|no quedan cartas por mejorar|parado por ti|FIN|preparo la mesa|abro la mesa|limpio una carta|recompongo una carta|carta lista|por limpiar #, trozos #|carta #" },
@@ -30,29 +30,20 @@ namespace RaccoltaAutomatica
             { "zh", "模组操作|显示 / 隐藏操作|收集周围垃圾|自动驾驶|标记车库|清洁卡牌|升级卡牌|自动驾驶|收集|清洁卡牌|升级卡牌|停止|件数|垃圾袋|啤酒|卡牌|稀有|垃圾堆|投掷奖励|交换次数|完成卡牌|垃圾堆中不足#的种类|此处#|还有#种|运行中|移动中|正在丢垃圾袋|正在投掷垃圾袋|正在喝啤酒|正在喝|等待垃圾袋|啤酒喝完：等待体力恢复|正在买啤酒|正在捡卡牌|正在拿稀有物品|正在送往车库|正在打开新垃圾堆|垃圾堆正在打开|正在重置垃圾堆|完成：垃圾堆暂时无法重置|地上有稀有物品：去车库按F9|已暂停（菜单）|等待进入游戏|请拿起垃圾袋|垃圾袋已满|体力耗尽|这里没有可收集的东西|等待垃圾堆|车库已标记|车库未标记（F9）|车库已满：请自行放下物品|需手动拾取的物品|看看你手里拿着什么|正在升级卡牌|请先关闭卡册|没有可升级的卡牌|已由你停止|完成|正在准备桌子|正在打开桌子|正在清洁卡牌|正在拼合卡牌|卡牌已完成|待清洁#，碎片#|卡牌#" },
         };
 
-        // Solo per l'italiano: gli apostrofi che mancano nei testi di partenza.
-        private static readonly Dictionary<string, string> Italian = new Dictionary<string, string>
+        // Rare messages, translated into Italian only: other languages show them in English.
+        private static readonly Dictionary<string, string> RareItalian = new Dictionary<string, string>
         {
-            { "garage pieno: posa l oggetto a mano", "garage pieno: posa l'oggetto a mano" },
-            { "chiudi prima l album", "chiudi prima l'album" },
-            { "nessun altra carta potenziabile", "nessun'altra carta potenziabile" },
+            { "character not found", "personaggio non trovato" },
+            { "collection not found", "collezione non trovata" },
+            { "collection not available", "collezione non disponibile" },
+            { "save not ready", "salvataggio non pronto" },
+            { "album open", "album aperto" },
+            { "swap failed, copies restored", "scambio non riuscito, copie ripristinate" },
+            { "error after the swap", "errore dopo lo scambio" },
+            { "error", "errore" },
         };
-
-        // Messaggi rari: in inglese per tutte le lingue diverse dall'italiano.
-        private static readonly Dictionary<string, string> Rare = new Dictionary<string, string>
-        {
-            { "personaggio non trovato", "character not found" },
-            { "collezione non trovata", "collection not found" },
-            { "collezione non disponibile", "collection not available" },
-            { "salvataggio non pronto", "save not ready" },
-            { "album aperto", "album open" },
-            { "scambio non riuscito, copie ripristinate", "swap failed, copies restored" },
-            { "errore dopo lo scambio", "error after the swap" },
-            { "errore", "error" },
-        };
-
-        public static string Current { get; private set; } = "it";
-        private static Dictionary<string, string> _map = Build("it");
+        public static string Current { get; private set; } = "en";
+        private static Dictionary<string, string> _map = Build("en");
         private static Regex _regex = Compile(_map);
         private static readonly Dictionary<string, string> Cache = new Dictionary<string, string>();
 
@@ -60,7 +51,7 @@ namespace RaccoltaAutomatica
         public static int KeyCount { get { return Keys.Split('|').Length; } }
         public static int Count(string language) { return Table[language].Split('|').Length; }
 
-        // Dal codice o dal nome della lingua del gioco a quella della mod.
+        // From the code or name of the game's language to the mod's own.
         public static string Pick(string code, string name)
         {
             string c = (code ?? "").Trim().ToLowerInvariant().Replace('_', '-'), n = (name ?? "").Trim().ToLowerInvariant();
@@ -68,14 +59,14 @@ namespace RaccoltaAutomatica
             if (c.StartsWith("nb") || c.StartsWith("nn") || n.StartsWith("norw") || n.StartsWith("norsk")) return "no";
             int dash = c.IndexOf('-');
             string s = dash > 0 ? c.Substring(0, dash) : c;
-            if (s == "it" || Table.ContainsKey(s)) return s;
+            if (s == "en" || Table.ContainsKey(s)) return s;
             string[] names = { "italian", "it", "engl", "en", "fren", "fr", "germ", "de", "span", "es", "portug", "pt", "dutch", "nl", "czech", "cs",
                 "pol", "pl", "turk", "tr", "russ", "ru", "ukr", "uk", "japan", "ja", "kor", "ko", "chin", "zh" };
             for (int i = 0; i < names.Length; i += 2) if (n.StartsWith(names[i]) || n.Contains("simplified") && names[i] == "chin") return names[i + 1];
             return "en";
         }
 
-        // Ritorna true se la lingua e cambiata.
+        // Returns true if the language has changed.
         public static bool Use(string language)
         {
             if (language == Current) return false;
@@ -89,6 +80,7 @@ namespace RaccoltaAutomatica
         public static string Tr(string text)
         {
             if (string.IsNullOrEmpty(text)) return "";
+            if (_map.Count == 0) return text;
             string done;
             if (Cache.TryGetValue(text, out done)) return done;
             if (Cache.Count > 400) Cache.Clear();
@@ -111,8 +103,8 @@ namespace RaccoltaAutomatica
 
         private static Dictionary<string, string> Build(string language)
         {
-            if (language == "it") return new Dictionary<string, string>(Italian);
-            var map = new Dictionary<string, string>(Rare);
+            if (language == "en") return new Dictionary<string, string>();
+            var map = language == "it" ? new Dictionary<string, string>(RareItalian) : new Dictionary<string, string>();
             string[] keys = Keys.Split('|'), values = Table[language].Split('|');
             for (int i = 0; i < keys.Length && i < values.Length; i++) map[keys[i]] = values[i];
             return map;
