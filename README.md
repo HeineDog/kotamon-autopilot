@@ -1,4 +1,4 @@
-# Raccolta Automatica per Kotamon
+# Kotamon Autopilot
 
 Mod non ufficiale per **KOTAMON** (Steam, giocatore singolo) che automatizza la raccolta della spazzatura e la gestione delle carte. Nata per il trofeo dei 1000 pezzi di ogni tipo di rifiuto.
 
