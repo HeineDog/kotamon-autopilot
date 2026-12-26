@@ -3,21 +3,7 @@ param([string]$GameDir, [switch]$Install)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 
-if (-not $GameDir) {
-    $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
-    if ($steam) {
-        $list = Select-String -LiteralPath "$steam\steamapps\libraryfolders.vdf" -Pattern '"path"\s+"(.+)"'
-        foreach ($line in $list) {
-            $library = $line.Matches[0].Groups[1].Value -replace '\\\\', '\'
-            $manifest = "$library\steamapps\appmanifest_4294490.acf"
-            if (Test-Path -LiteralPath $manifest) {
-                $name = (Select-String -LiteralPath $manifest -Pattern '"installdir"\s+"(.+)"').Matches[0].Groups[1].Value
-                $GameDir = "$library\steamapps\common\$name"
-            }
-        }
-    }
-}
-if (-not $GameDir -or -not (Test-Path -LiteralPath "$GameDir\Kotamon.exe")) { throw 'KOTAMON not found: pass its folder with -GameDir' }
+$GameDir = & "$here\tools\find-game.ps1" -GameDir $GameDir
 if (-not (Test-Path -LiteralPath "$GameDir\BepInEx\interop\Project.dll")) { throw 'Install BepInEx 6 IL2CPP and start the game once, then try again' }
 
 # The game's path contains commas, which confuse the compiler: work on copies.

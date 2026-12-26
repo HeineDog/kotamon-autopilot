@@ -17,11 +17,12 @@ using Project.Code.Gameplay.Player;
 using Project.Code.Gameplay.Player.Controllers;
 using Project.Code.Gameplay.Services;
 using Project.Code.Gameplay.UI.Card;
+using Project.Code.Gameplay.UI.Computer;
 using UnityEngine;
 
 namespace KotamonAutopilot
 {
-    [BepInPlugin("heinedog.kotamon.autopilot", "Kotamon Autopilot", "3.9.1")]
+    [BepInPlugin("heinedog.kotamon.autopilot", "Kotamon Autopilot", "3.11.3")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource L;
@@ -29,6 +30,7 @@ namespace KotamonAutopilot
         internal static ConfigEntry<int> Target;
         internal static ConfigEntry<bool> ShowHelp;
         internal static ConfigEntry<bool> ThrowBags;
+        internal static ConfigEntry<bool> CommandFile;
         internal static ConfigEntry<string> Garage;
         internal static ConfigEntry<int> Reserve;
 
@@ -37,12 +39,13 @@ namespace KotamonAutopilot
             L = Log;
             Radius = Config.Bind("Collecting", "Radius", 4f, "Collecting distance from the player, in metres");
             Target = Config.Bind("Collecting", "Target", 1000, "Items per type needed for the achievement");
-            ShowHelp = Config.Bind("Display", "ShowControls", true, "Show the list of controls (F6 in game)");
+            ShowHelp = Config.Bind("Display", "ShowControls", true, "Show the list of controls (F5 in game)");
             ThrowBags = Config.Bind("Autopilot", "ThrowBags", true, "Throw bags from the spot with the best bonus instead of handing them in");
+            CommandFile = Config.Bind("Autopilot", "CommandFile", false, "Also take commands from BepInEx\\autopilot-commands.txt, even in the background");
             Garage = Config.Bind("Autopilot", "Garage", "", "Spot where rare items are dropped (F9 in game)");
             Reserve = Config.Bind("Autopilot", "MoneyReserve", 0, "Money not to spend on beer");
             AddComponent<Collector>();
-            L.LogInfo("Ready: F6 controls, F7 collect, F8 autopilot, F9 mark the garage, F10 clean cards, F11 upgrade cards");
+            L.LogInfo("Ready: F5 controls, F6 card packs, F7 collect, F8 autopilot, F9 mark the garage, F10 clean cards, F11 upgrade cards");
         }
     }
 
@@ -66,6 +69,18 @@ namespace KotamonAutopilot
         private float _nextMissing;
         private bool _missingBroken;
         private Project.Code.Gameplay.Configs.GameConfig _config;
+        private readonly Queue<string> _commands = new Queue<string>();
+        private string _command, _result = "";
+        private float _nextCommandCheck, _commandSince;
+        private bool _commandStarted;
+        private bool _buying, _buyStop, _packKey, _sawCards;
+        private int _packs, _packMoney;
+        private float _packWait, _packSince, _packConfirm;
+        private Computer _computer;
+        private OfficeDoor _office;
+        private bool _packPanel;
+        private int _packsFound;
+        private readonly Queue<JunkPickup> _loosePacks = new Queue<JunkPickup>();
         private bool _upgrading, _f11;
         private int _upgraded;
         private float _upgradeWait, _panelUntil;
@@ -90,6 +105,7 @@ namespace KotamonAutopilot
         private BagPickup _thrown;
         private float _nextLanguage;
         private bool _languageBroken;
+        private int _bagTries;
         private bool _faced;
         private PlayerCameraController _look;
         private bool _mapped;
@@ -124,9 +140,35 @@ namespace KotamonAutopilot
         public void Update()
         {
             FollowLanguage(Time.unscaledTime);
-            bool collect = Pressed(0x76, ref _collectKey), help = Pressed(0x75, ref _helpKey), f8 = Pressed(0x77, ref _f8), f9 = Pressed(0x78, ref _f9), f10 = Pressed(0x79, ref _f10), f11 = Pressed(0x7A, ref _f11);
-            if (!Application.isFocused) { collect = false; help = false; f8 = false; f9 = false; f10 = false; f11 = false; if (!_auto && !_cleaning && !_upgrading) return; }
+            if (Plugin.CommandFile.Value)
+            {
+                try { RunCommands(Time.unscaledTime); }
+                catch (Exception e) { Plugin.L.LogError("Error in a command: " + e); FinishCommand("error"); }
+            }
+            bool collect = Pressed(0x76, ref _collectKey), help = Pressed(0x74, ref _helpKey), packs = Pressed(0x75, ref _packKey), f8 = Pressed(0x77, ref _f8), f9 = Pressed(0x78, ref _f9), f10 = Pressed(0x79, ref _f10), f11 = Pressed(0x7A, ref _f11);
+            if (!Application.isFocused) { collect = false; help = false; f8 = false; f9 = false; f10 = false; f11 = false; packs = false; if (!_auto && !_cleaning && !_upgrading && !_buying) return; }
             if (help) Plugin.ShowHelp.Value = !Plugin.ShowHelp.Value;
+            if (_buying)
+            {
+                if (packs || collect || f8) { _buyStop = true; _status = "opening a pack"; }
+                try { PackTick(Time.unscaledTime); }
+                catch (Exception e) { Plugin.L.LogError(e); StopPacks("error"); }
+                return;
+            }
+            if (packs && !_cleaning && !_upgrading)
+            {
+                // It empties the wallet: ask for a second press.
+                if (Time.unscaledTime < _packConfirm) StartPacks();
+                else
+                {
+                    _packConfirm = Time.unscaledTime + 4f;
+                    _panelUntil = _packConfirm;
+                    _packPanel = true;
+                    _status = "press F6 again to spend all the money";
+                    _last = "";
+                }
+                return;
+            }
             if (f11 && !_cleaning) { if (_upgrading) StopUpgrade("stopped by you"); else StartUpgrade(); }
             if (_upgrading)
             {
@@ -222,14 +264,15 @@ namespace KotamonAutopilot
                 // Drinking or waiting for the new bag; if it doesn't arrive, ask the game for it.
                 _status = "waiting for the bag";
                 if (_stuckSince < 0f) _stuckSince = now;
-                if (now - _stuckSince > 4f && _player._pickup == null && !_player._cantDrink)
+                if (now - _stuckSince > 3f && !_player._cantDrink)
                 {
-                    _player.EnsureBagInHands();
                     _stuckSince = now;
+                    GetBagBack();
                 }
                 return true;
             }
             _stuckSince = -1f;
+            _bagTries = 0;
 
             var bag = _player._activeBag;
             if (bag != null && !bag.HaveSpace)
@@ -357,8 +400,229 @@ namespace KotamonAutopilot
             }
         }
 
+        // Commands from a file, one per line, run one after the other: clean, upgrade, packs, autopilot on, autopilot off, stop.
+        private void RunCommands(float now)
+        {
+            if (now >= _nextCommandCheck)
+            {
+                _nextCommandCheck = now + 1f;
+                if (!Application.runInBackground) Application.runInBackground = true;
+                string file = System.IO.Path.Combine(Paths.BepInExRootPath, "autopilot-commands.txt");
+                if (System.IO.File.Exists(file))
+                {
+                    string[] lines = System.IO.File.ReadAllLines(file);
+                    System.IO.File.Delete(file);
+                    foreach (string line in lines)
+                    {
+                        string c = line.Trim().ToLowerInvariant();
+                        if (c == "" || _commands.Count >= 10) continue;
+                        if (c == "stop")
+                        {
+                            _commands.Clear();
+                            if (_cleaning) SetCleaning(false, "stopped by a command");
+                            if (_upgrading) StopUpgrade("stopped by a command");
+                            if (_buying) _buyStop = true;
+                            _commands.Enqueue("autopilot off");
+                            Plugin.L.LogInfo("Command received: stop");
+                        }
+                        else if (c == "clean" || c == "upgrade" || c == "packs" || c == "autopilot on" || c == "autopilot off")
+                        {
+                            _commands.Enqueue(c);
+                            Plugin.L.LogInfo("Command received: " + c);
+                        }
+                        else Plugin.L.LogWarning("Unknown command: " + (c.Length > 40 ? c.Substring(0, 40) : c));
+                    }
+                }
+            }
+
+            if (_command == null)
+            {
+                if (_commands.Count == 0) return;
+                _command = _commands.Dequeue();
+                _commandStarted = false;
+                _commandSince = now;
+            }
+
+            if (_commandStarted)
+            {
+                if (_command == "clean" && _cleaning || _command == "upgrade" && _upgrading || _command == "packs" && _buying) return;
+                FinishCommand(_result);
+                return;
+            }
+
+            // Never interrupt a bag in the air, a rare item in hand or another job.
+            if (_cleaning || _upgrading || _buying || _auto && (_step > 0 || _throwStep > 0))
+            {
+                if (now - _commandSince > 300f) FinishCommand("not started: still busy");
+                return;
+            }
+            var player = _player != null ? _player : UnityEngine.Object.FindObjectOfType<PlayerPickupController>();
+            if (player == null || player._inputService == null)
+            {
+                if (now - _commandSince < 10f) return;
+                _commands.Clear();
+                FinishCommand("not started: no game loaded, other commands dropped");
+                return;
+            }
+            if (_command != "autopilot off" && (!player._inputService.CanInput || player._inputService._isUIModeActive))
+            {
+                if (now - _commandSince > 20f) FinishCommand("not started: a menu is open");
+                return;
+            }
+
+            Plugin.L.LogInfo("Command started: " + _command);
+            _commandStarted = true;
+            _result = "";
+            if (_command == "clean") { SetCleaning(true, ""); if (!_cleaning) FinishCommand("not started: table not found"); }
+            else if (_command == "packs") { StartPacks(); if (!_buying) FinishCommand("not started: shop not found"); }
+            else if (_command == "upgrade") { StartUpgrade(); if (!_upgrading) FinishCommand("not started: " + _status); }
+            else
+            {
+                bool on = _command == "autopilot on";
+                if (on) SetAuto(true); else { SetAuto(false); _on = false; }
+                FinishCommand(_auto == on ? "ok" : "failed");
+            }
+        }
+
+        private void FinishCommand(string result)
+        {
+            if (_command == null) return;
+            Plugin.L.LogInfo("Command finished: " + _command + " (" + result + ")" + (_commands.Count > 0 ? ", still to do " + _commands.Count : ""));
+            _command = null;
+        }
+
+        private void StartPacks()
+        {
+            SetAuto(false);
+            _on = false;
+            _packConfirm = 0f;
+            _packPanel = true;
+            _panelUntil = Time.unscaledTime + 10f;
+            _packs = 0;
+            _last = "";
+            _player = UnityEngine.Object.FindObjectOfType<PlayerPickupController>();
+            _office = UnityEngine.Object.FindObjectOfType<OfficeDoor>();
+            _computer = _office != null ? null : UnityEngine.Object.FindObjectOfType<Computer>();
+            if (_player == null || _office == null && _computer == null) { _status = "waiting for a game"; return; }
+            _packMoney = _player._parametersService.GetValue(ParameterType.Money);
+            _buyStop = _sawCards = false;
+            _packWait = 0f;
+            _packSince = Time.unscaledTime;
+            _packsFound = 0;
+            _loosePacks.Clear();
+            foreach (var p in UnityEngine.Object.FindObjectsOfType<JunkPickup>())
+                if (IsLoose(p) && p.Data.JunkType == EJunkType.CardBox) _loosePacks.Enqueue(p);
+            _status = "buying a pack";
+            _background = Application.runInBackground;
+            Application.runInBackground = true;
+            _buying = true;
+            Plugin.L.LogInfo("Card packs: " + _loosePacks.Count + " already here, then buying with money " + _packMoney);
+        }
+
+        private void StopPacks(string why)
+        {
+            _buying = false;
+            Application.runInBackground = _background;
+            _panelUntil = Time.unscaledTime + 20f;
+            _status = "DONE: " + why;
+            int money = _player == null ? 0 : _player._parametersService.GetValue(ParameterType.Money);
+            _result = why + ", packs " + _packs;
+            Plugin.L.LogInfo("Card packs finished (" + why + "): opened " + _packs + " (" + _packsFound + " already here), money " + _packMoney + " -> " + money);
+            if (_player != null && _player._pickup == null) _player.EnsureBagInHands();
+        }
+
+        // The shop is behind the office door. That door also restarts the piles once they are all done:
+        // hide that signal while shopping, so nothing left on the ground is lost.
+        private void OpenShop()
+        {
+            if (_office == null) { _computer.Interact(_player.Character); return; }
+            var progress = Project.Code.Core.Services.AllServices.Get<JunkZonesProgressService>();
+            bool pending = progress != null && progress._hasPendingZonesCompleteComics;
+            if (pending) progress._hasPendingZonesCompleteComics = false;
+            try { _office.Interact(_player.Character); }
+            finally { if (pending) progress._hasPendingZonesCompleteComics = true; }
+        }
+
+        // Buys from the shop and opens one pack at a time, through the game's own screens.
+        private void PackTick(float now)
+        {
+            if (now < _packWait) return;
+            _packWait = now + 0.2f;
+            if (_player == null || _office == null && _computer == null) { StopPacks("error"); return; }
+            if (now - _packSince > 40f)
+            {
+                Plugin.L.LogError("Card packs stuck: opening=" + _player._isOpeningCardBox + " menu=" + _player._inputService._isUIModeActive);
+                StopPacks("error");
+                return;
+            }
+
+            // Cards from the pack: reveal and keep each one, never sell.
+            var cards = UnityEngine.Object.FindObjectOfType<ShowingCardView>();
+            if (cards != null && cards.gameObject.activeInHierarchy)
+            {
+                _status = "opening a pack";
+                if (!_sawCards) { _sawCards = true; _packSince = now; }
+                cards.HandleTakePressed();
+                return;
+            }
+            if (_player._isOpeningCardBox) { _status = "opening a pack"; return; }
+            if (_sawCards)
+            {
+                _sawCards = false;
+                _packs++;
+                _packSince = now;
+                _packWait = now + 0.4f;
+                return;
+            }
+
+            Pickup held = _player._pickup;
+            if (held != null && PlayerPickupController.IsCardBoxPickup(held))
+            {
+                _status = "opening a pack";
+                if (!_player._pickupReachedHands) return;
+                _player.OpenCardBox();
+                _packWait = now + 0.8f;
+                return;
+            }
+
+            // Packs already lying around, usually in the garage, come before buying new ones.
+            if (!_buyStop && _loosePacks.Count > 0 && !_player._inputService._isUIModeActive)
+            {
+                JunkPickup pack = _loosePacks.Dequeue();
+                if (!IsLoose(pack)) return;
+                _status = "opening a pack";
+                if (_player.Pick(pack, false)) { _packsFound++; _packWait = now + 0.6f; }
+                else Plugin.L.LogWarning("Could not pick up a pack, skipped");
+                return;
+            }
+
+            var shop = UnityEngine.Object.FindObjectOfType<ComputerUpgradeView>();
+            if (shop != null && shop.gameObject.activeInHierarchy)
+            {
+                float price = shop.GetBoxPrice();
+                int money = _player._parametersService.GetValue(ParameterType.Money);
+                var button = shop._buyBoxButton;
+                string stop = _buyStop ? "stopped by you"
+                    : money - Plugin.Reserve.Value < price ? "not enough money"
+                    : button == null || !button.gameObject.activeInHierarchy || !button.interactable ? "packs not for sale yet: buy all upgrades first" : null;
+                if (stop != null) { shop.HandleCloseButtonClicked(); StopPacks(stop); return; }
+                shop.HandleBuyBoxButtonClicked();
+                int after = _player._parametersService.GetValue(ParameterType.Money);
+                if (after < money && (_packs == 0 || _packs % 10 == 0)) Plugin.L.LogInfo("Pack bought for " + (money - after) + ", money left " + after);
+                _last = after.ToString();
+                _packWait = now + 0.8f;
+                return;
+            }
+            if (_buyStop) { StopPacks("stopped by you"); return; }
+            if (_player._inputService._isUIModeActive) return;
+            _status = "buying a pack";
+            OpenShop();
+            _packWait = now + 1f;
+        }
+
         private void StartUpgrade()
         {
+            _packPanel = false;
             SetAuto(false);
             _on = false;
             _panelUntil = Time.unscaledTime + 10f;
@@ -376,6 +640,7 @@ namespace KotamonAutopilot
         private void StopUpgrade(string why)
         {
             _upgrading = false;
+            _result = why + ", swaps " + _upgraded;
             _panelUntil = Time.unscaledTime + 20f;
             string s = "";
             foreach (var kv in _byQuality) s += (s == "" ? "" : ", ") + kv.Value + " " + kv.Key;
@@ -463,6 +728,7 @@ namespace KotamonAutopilot
                 return;
             }
             _cleaning = false;
+            _result = why + ", cards " + _cleaned;
             Application.runInBackground = _background;
             string money = _player == null ? "?" : _player._parametersService.GetValue(ParameterType.Money).ToString();
             Plugin.L.LogInfo("Card cleaning finished (" + why + "): cards " + _cleaned + ", money " + _cleanMoney + " -> " + money);
@@ -897,6 +1163,25 @@ namespace KotamonAutopilot
                 if (_look != null && view.sqrMagnitude > 0.01f) _look.SnapLookToWorldRotation(Quaternion.LookRotation(view));
             }
             catch (Exception e) { Plugin.L.LogWarning("Couldn't turn the view: " + e.Message); }
+        }
+
+        // The bag can stay put away, for example after using the cleaning table: gentle attempts first.
+        private void GetBagBack()
+        {
+            Pickup held = _player._pickup;
+            BagPickup bag = _player._activeBag;
+            bool holdsBag = held != null && bag != null && held.Pointer == bag.Pointer;
+            _bagTries++;
+            if (_bagTries <= 6)
+                Plugin.L.LogInfo("No bag in hand, attempt " + _bagTries + ": holding " + (held == null ? "nothing" : held.name + (held.gameObject.activeInHierarchy ? "" : " (hidden)"))
+                    + ", bag " + (bag == null ? "none" : bag.gameObject.activeInHierarchy ? "visible" : "hidden") + ", in hand " + _player._pickupReachedHands);
+
+            if (held == null) { _player.EnsureBagInHands(); return; }
+            // Something else is held: never drop it, it could be a rare item.
+            if (!holdsBag) { _status = "check what you're holding"; return; }
+            if (_bagTries % 2 == 1) { bag.Show(); return; }
+            _player.SetPickup(null);
+            _player.EnsureBagInHands();
         }
 
         // Cosmetic only: if it fails, the autopilot carries on.
@@ -1441,7 +1726,8 @@ namespace KotamonAutopilot
         private static readonly string[] Help =
         {
             "MOD CONTROLS",
-            "F6   Show / hide controls",
+            "F5   Show / hide controls",
+            "F6   Buy and open packs",
             "F7   Collect around you",
             "F8   Autopilot",
             "F9   Mark the garage",
@@ -1468,8 +1754,9 @@ namespace KotamonAutopilot
         public void OnGUI()
         {
             if (_hudBroken) return;
-            bool upgradePanel = _upgrading || (!_on && !_cleaning && Time.unscaledTime < _panelUntil);
-            bool active = _on || _cleaning || upgradePanel;
+            bool packPanel = _packPanel && (_buying || !_on && !_cleaning && !_upgrading && Time.unscaledTime < _panelUntil);
+            bool upgradePanel = !packPanel && (_upgrading || (!_on && !_cleaning && Time.unscaledTime < _panelUntil));
+            bool active = _on || _cleaning || upgradePanel || packPanel;
             if (!active && !Plugin.ShowHelp.Value) return;
             try
             {
@@ -1483,10 +1770,11 @@ namespace KotamonAutopilot
                 if (active)
                 {
                     var lines = new List<string>();
-                    lines.Add(upgradePanel ? "UPGRADING CARDS  -  F11" : _cleaning ? "CLEANING CARDS  -  F10 to stop" : _auto ? "AUTOPILOT  -  F8 to stop" : "COLLECTING  -  F7 to stop");
+                    lines.Add(packPanel ? "CARD PACKS  -  F6 to stop" : upgradePanel ? "UPGRADING CARDS  -  F11" : _cleaning ? "CLEANING CARDS  -  F10 to stop" : _auto ? "AUTOPILOT  -  F8 to stop" : "COLLECTING  -  F7 to stop");
                     lines.Add(_status);
                     lines.Add(_last);
-                    if (upgradePanel) lines.Add("Swaps done " + _upgraded);
+                    if (packPanel) lines.Add("Packs opened " + _packs);
+                    else if (upgradePanel) lines.Add("Swaps done " + _upgraded);
                     else if (_cleaning) lines.Add("Cards done " + _cleaned);
                     else lines.Add("Items " + _taken + (_auto ? "   Bags " + _bags + "   Beers " + _beers : ""));
                     if (_auto) lines.Add("Cards " + _cards + "   Rares " + _rares + "   Piles " + _opened);

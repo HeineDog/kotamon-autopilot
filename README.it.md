@@ -8,7 +8,8 @@ Mod non ufficiale per **KOTAMON** (Steam, giocatore singolo) che automatizza la 
 
 | Tasto | Funzione |
 |---|---|
-| F6 | Mostra / nascondi l'elenco dei comandi |
+| F5 | Mostra / nascondi l'elenco dei comandi |
+| F6 | Apre i pacchi di carte che hai, poi spende tutti i soldi per comprarne altri e apre anche quelli (va premuto due volte) |
 | F7 | Raccoglie i rifiuti intorno a te |
 | F8 | Pilota automatico |
 | F9 | Segna il punto del garage dove lasciare i rari |
@@ -22,7 +23,7 @@ I testi seguono la lingua scelta nel gioco (17 lingue).
 1. Raccoglie i rifiuti, dando la precedenza ai tipi vicini ancora sotto i 1000.
 2. Quando il sacco è pieno, lo lancia nel compattatore dal punto con il bonus migliore.
 3. Beve birra quando finisce l'energia e ricompra la scorta quando è a zero.
-4. Finiti i rifiuti, raccoglie le carte e porta gli oggetti rari in garage.
+4. Finiti i rifiuti, raccoglie le carte e porta in garage gli oggetti rari, pacchi di carte compresi.
 5. Apre un nuovo cumulo e, quando sono finiti tutti, li fa ripartire.
 
 ## Cosa non è "pulito"
@@ -62,10 +63,21 @@ Dopo il primo avvio, in `BepInEx\config\heinedog.kotamon.autopilot.cfg`:
 |---|---|---|
 | `Radius` | 4 | Distanza di raccolta, in metri |
 | `Target` | 1000 | Pezzi per tipo richiesti dal trofeo |
-| `MoneyReserve` | 0 | Soldi da non spendere in birra |
+| `MoneyReserve` | 0 | Soldi da non spendere in birra e pacchi |
 | `ThrowBags` | true | Lancia i sacchi invece di consegnarli |
 | `ShowControls` | true | Mostra l'elenco dei comandi |
+| `CommandFile` | false | Accetta comandi anche da un file |
 | `Garage` | vuoto | Punto segnato con F9 |
+
+## Comandi da file
+
+Con `CommandFile = true` la mod si può comandare con uno script, anche con il gioco in secondo piano:
+
+```powershell
+.\tools\send-command.ps1 clean, upgrade, 'autopilot on'
+```
+
+I comandi vengono eseguiti in fila: `clean` (come F10), `upgrade` (F11), `packs` (F6), `autopilot on`, `autopilot off` (F8) e `stop`, che svuota la coda e ferma tutto. Serve una partita caricata. La mod li legge da `BepInEx\autopilot-commands.txt` sul tuo PC e scrive i risultati in `BepInEx\LogOutput.log`; non apre nulla verso la rete.
 
 ## Struttura
 
@@ -73,6 +85,7 @@ Dopo il primo avvio, in `BepInEx\config\heinedog.kotamon.autopilot.cfg`:
 - `src/Texts.cs`: le traduzioni
 - `tools/check-calls`: verifica che la mod non chiami funzioni assenti dal gioco
 - `tools/check-texts`: verifica che ogni lingua abbia tutti i testi
+- `tools/find-game.ps1`, `tools/send-command.ps1`: trovano il gioco e inviano i comandi alla mod
 - `build.ps1`: copia le librerie dal gioco, compila, controlla e installa
 
 Le librerie del gioco non sono incluse: lo script le copia dalla tua installazione in `lib/`, che Git ignora.
