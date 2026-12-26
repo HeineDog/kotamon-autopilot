@@ -57,15 +57,15 @@ To remove the mod, delete `BepInEx\plugins\KotamonAutopilot.dll`.
 
 ## Settings
 
-After the first start, in `BepInEx\config\locale.kotamon.raccolta.cfg`. The names are in Italian, from the first versions, so that existing settings keep working.
+After the first start, in `BepInEx\config\heinedog.kotamon.autopilot.cfg`:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `Raggio` | 4 | Collecting distance, in metres |
-| `Obiettivo` | 1000 | Items per type needed for the achievement |
-| `RiservaSoldi` | 0 | Money not to spend on beer |
-| `LanciaSacchi` | true | Throw bags instead of handing them in |
-| `MostraComandi` | true | Show the list of controls |
+| `Radius` | 4 | Collecting distance, in metres |
+| `Target` | 1000 | Items per type needed for the achievement |
+| `MoneyReserve` | 0 | Money not to spend on beer |
+| `ThrowBags` | true | Throw bags instead of handing them in |
+| `ShowControls` | true | Show the list of controls |
 | `Garage` | empty | Spot marked with F9 |
 
 ## Project layout

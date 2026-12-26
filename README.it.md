@@ -56,15 +56,15 @@ Per toglierla, cancella `BepInEx\plugins\KotamonAutopilot.dll`.
 
 ## Configurazione
 
-Dopo il primo avvio, in `BepInEx\config\locale.kotamon.raccolta.cfg`:
+Dopo il primo avvio, in `BepInEx\config\heinedog.kotamon.autopilot.cfg`:
 
 | Voce | Predefinito | Significato |
 |---|---|---|
-| `Raggio` | 4 | Distanza di raccolta, in metri |
-| `Obiettivo` | 1000 | Pezzi per tipo richiesti dal trofeo |
-| `RiservaSoldi` | 0 | Soldi da non spendere in birra |
-| `LanciaSacchi` | true | Lancia i sacchi invece di consegnarli |
-| `MostraComandi` | true | Mostra l'elenco dei comandi |
+| `Radius` | 4 | Distanza di raccolta, in metri |
+| `Target` | 1000 | Pezzi per tipo richiesti dal trofeo |
+| `MoneyReserve` | 0 | Soldi da non spendere in birra |
+| `ThrowBags` | true | Lancia i sacchi invece di consegnarli |
+| `ShowControls` | true | Mostra l'elenco dei comandi |
 | `Garage` | vuoto | Punto segnato con F9 |
 
 ## Struttura

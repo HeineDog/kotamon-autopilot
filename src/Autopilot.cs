@@ -21,7 +21,7 @@ using UnityEngine;
 
 namespace KotamonAutopilot
 {
-    [BepInPlugin("locale.kotamon.raccolta", "Kotamon Autopilot", "3.9.0")]
+    [BepInPlugin("heinedog.kotamon.autopilot", "Kotamon Autopilot", "3.9.1")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource L;
@@ -35,12 +35,12 @@ namespace KotamonAutopilot
         public override void Load()
         {
             L = Log;
-            Radius = Config.Bind("Raccolta", "Raggio", 4f, "Collecting distance from the player, in metres");
-            Target = Config.Bind("Raccolta", "Obiettivo", 1000, "Items per type needed for the achievement");
-            ShowHelp = Config.Bind("Schermo", "MostraComandi", true, "Show the list of controls (F6 in game)");
-            ThrowBags = Config.Bind("Pilota", "LanciaSacchi", true, "Throw bags from the spot with the best bonus instead of handing them in");
-            Garage = Config.Bind("Pilota", "Garage", "", "Spot where rare items are dropped (F9 in game)");
-            Reserve = Config.Bind("Pilota", "RiservaSoldi", 0, "Money not to spend on beer");
+            Radius = Config.Bind("Collecting", "Radius", 4f, "Collecting distance from the player, in metres");
+            Target = Config.Bind("Collecting", "Target", 1000, "Items per type needed for the achievement");
+            ShowHelp = Config.Bind("Display", "ShowControls", true, "Show the list of controls (F6 in game)");
+            ThrowBags = Config.Bind("Autopilot", "ThrowBags", true, "Throw bags from the spot with the best bonus instead of handing them in");
+            Garage = Config.Bind("Autopilot", "Garage", "", "Spot where rare items are dropped (F9 in game)");
+            Reserve = Config.Bind("Autopilot", "MoneyReserve", 0, "Money not to spend on beer");
             AddComponent<Collector>();
             L.LogInfo("Ready: F6 controls, F7 collect, F8 autopilot, F9 mark the garage, F10 clean cards, F11 upgrade cards");
         }
