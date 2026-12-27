@@ -2,6 +2,7 @@
 param([string]$GameDir)
 $ErrorActionPreference = 'Stop'
 
+# Steam lists its library folders in a file, and each library has a manifest for every installed game.
 if (-not $GameDir) {
     $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
     if ($steam) {

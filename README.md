@@ -82,8 +82,10 @@ Commands run one after the other: `clean` (like F10), `upgrade` (F11), `packs` (
 
 ## Project layout
 
-- `src/Autopilot.cs`: the mod
-- `src/Texts.cs`: translations
+- `src/Plugin.cs`: entry point and settings
+- `src/Collector.cs`: keys and main loop; its header lists what each of the other `Collector.*.cs` files does
+- `src/Texts.cs`, `src/Translations.cs`: translation of the on-screen texts, and the translations themselves
+- `src/Hotkey.cs`, `src/GlobalUsings.cs`: keyboard keys, and the namespaces shared by all files
 - `tools/check-calls`: checks that the mod doesn't call functions missing from the game
 - `tools/check-texts`: checks that every language has all the texts
 - `tools/find-game.ps1`, `tools/send-command.ps1`: find the game and send commands to the mod

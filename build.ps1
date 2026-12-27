@@ -10,6 +10,7 @@ if (-not (Test-Path -LiteralPath "$GameDir\BepInEx\interop\Project.dll")) { thro
 $lib = "$here\lib"
 if (Test-Path -LiteralPath $lib) { Remove-Item -LiteralPath $lib -Recurse -Force }
 New-Item -ItemType Directory "$lib\game", "$lib\dotnet" | Out-Null
+# Copies only the .NET libraries: some .dll files are native and the compiler would refuse them.
 function Copy-Managed($from, $to, $filter) {
     foreach ($f in Get-ChildItem -LiteralPath $from -Filter *.dll) {
         if ($filter -and $f.Name -notmatch $filter) { continue }
@@ -20,8 +21,10 @@ function Copy-Managed($from, $to, $filter) {
 Copy-Managed "$GameDir\dotnet" "$lib\dotnet"
 Copy-Managed "$GameDir\BepInEx\core" "$lib\game" '^(BepInEx|0Harmony|Il2CppInterop\.(Runtime|Common))'
 Copy-Managed "$GameDir\BepInEx\interop" "$lib\game"
+# Used by the call checker, not by the mod.
 [IO.File]::Copy("$GameDir\BepInEx\core\Mono.Cecil.dll", "$lib\Mono.Cecil.dll", $true)
 
+# The mod itself.
 dotnet build "$here\src\KotamonAutopilot.csproj" -c Release -o "$here\dist" -v q --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 
@@ -42,4 +45,4 @@ if ($Install) {
     if (Test-Path -LiteralPath "$plugins\RaccoltaAutomatica.dll") { Remove-Item -LiteralPath "$plugins\RaccoltaAutomatica.dll" }
     'Installed in the game'
 }
-'Done: dist\KotamonAutopilot.dll'
+'Done: dist\KotamonAutopilot.dll'

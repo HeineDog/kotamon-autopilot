@@ -81,8 +81,10 @@ I comandi vengono eseguiti in fila: `clean` (come F10), `upgrade` (F11), `packs`
 
 ## Struttura
 
-- `src/Autopilot.cs`: la mod
-- `src/Texts.cs`: le traduzioni
+- `src/Plugin.cs`: punto di partenza e impostazioni
+- `src/Collector.cs`: tasti e ciclo principale; in cima elenca cosa fa ognuno degli altri file `Collector.*.cs`
+- `src/Texts.cs`, `src/Translations.cs`: traduzione dei testi a schermo e le traduzioni vere e proprie
+- `src/Hotkey.cs`, `src/GlobalUsings.cs`: tasti della tastiera e namespace comuni a tutti i file
 - `tools/check-calls`: verifica che la mod non chiami funzioni assenti dal gioco
 - `tools/check-texts`: verifica che ogni lingua abbia tutti i testi
 - `tools/find-game.ps1`, `tools/send-command.ps1`: trovano il gioco e inviano i comandi alla mod
