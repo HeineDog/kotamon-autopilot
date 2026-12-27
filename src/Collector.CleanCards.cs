@@ -7,6 +7,9 @@
         private int _cleaned, _moneyBeforeCleaning;
         private float _cleanWait;
         private float _lastCleaned;     // when the last card was finished, to notice if it gets stuck
+        private string _stopCleaningWhy;    // set when asked to stop: the current card is finished first
+        private bool _lastCardTaken;        // asked to stop, and the current card has been taken
+        private Action _afterCleaning;      // what to do once the table is closed (F7 and F8), or null
 
         private void StartCleaning()
         {
@@ -17,23 +20,56 @@
             _cleaned = 0;
             _moneyBeforeCleaning = _player._parametersService.GetValue(ParameterType.Money);
             _cleanWait = 0f;
+            _stopCleaningWhy = null;
+            _lastCardTaken = false;
+            _afterCleaning = null;
             _lastCleaned = Time.unscaledTime;
             _detail = "";
             _status = "preparing the table";
             _wasInBackground = Application.runInBackground;
             Application.runInBackground = true;
             _cleaning = true;
-            Plugin.Logger.LogInfo("Card cleaning started");
+            Plugin.Logger.LogInfo("Card cleaning started: " + CardsToClean());
         }
 
+        // Asks to stop: the card on the table is finished first. Asking again stops at once.
+        [HideFromIl2Cpp]
+        private void AskToStopCleaning(string why, Action then)
+        {
+            _afterCleaning = then;
+            if (_stopCleaningWhy != null) { StopCleaning(why); return; }
+            _stopCleaningWhy = why;
+        }
+
+        // Stops now and always closes the table, or the player would be left unable to move.
         private void StopCleaning(string why)
         {
             if (!_cleaning) return;
             _cleaning = false;
+            CloseTable();
             _commandResult = why + ", cards " + _cleaned;
             Application.runInBackground = _wasInBackground;
             string money = _player == null ? "?" : _player._parametersService.GetValue(ParameterType.Money).ToString();
-            Plugin.Logger.LogInfo("Card cleaning finished (" + why + "): cards " + _cleaned + ", money " + _moneyBeforeCleaning + " -> " + money);
+            Plugin.Logger.LogInfo("Card cleaning finished (" + why + "): cards " + _cleaned + ", money " + _moneyBeforeCleaning + " -> " + money + (_player == null ? "" : ", " + CardsToClean()));
+            Action then = _afterCleaning;
+            _afterCleaning = null;
+            then?.Invoke();
+        }
+
+        // The mod opens the table from any distance, without the game knowing that the player is using it:
+        // the game's own exit key does nothing then, so the table has to be closed from here.
+        private void CloseTable()
+        {
+            if (_table == null || !_table._isInteractionActive) return;
+            try
+            {
+                // Opened by the player before pressing F10: the game must also leave its "at the table" state.
+                var controller = UnityObject.FindObjectOfType<PlayerCollectionController>();
+                if (controller != null && controller.CleanTable != null) controller.CloseCleanTable();
+                // The game refuses to close it while a tutorial is open: in that case, force it.
+                if (_table._isInteractionActive && !_table.InteractClose()) _table.Close();
+            }
+            catch (Exception e) { Plugin.Logger.LogError("Error while closing the table: " + e); }
         }
 
         // One step: opens the table, starts a card, waits for it, takes it, and so on until none are left.
@@ -42,8 +78,7 @@
             if (now < _cleanWait) return;
             _cleanWait = now + 0.3f;
             if (_table == null || _player == null) { StopCleaning("table no longer available"); return; }
-            var parameters = _player._parametersService;
-            _detail = "to clean " + parameters.GetValue(ParameterType.DirtyCardsCount) + ", parts " + parameters.GetValue(ParameterType.DirtyPartsCount);
+            _detail = CardsToClean();
             if (now - _lastCleaned > 45f)
             {
                 Plugin.Logger.LogError("Cleaning stuck: type=" + _table._type + " active=" + _table._activeType + " open=" + _table._isInteractionActive);
@@ -51,8 +86,12 @@
                 return;
             }
 
+            // The game starts the next card by itself: close the table without waiting for it to be free.
+            if (_lastCardTaken) { StopCleaning(_stopCleaningWhy); return; }
+
             if (!_table._isInteractionActive)
             {
+                if (_stopCleaningWhy != null) { StopCleaning(_stopCleaningWhy); return; }
                 _status = "opening the table";
                 _table.InteractEnter(_player.Character);
                 _cleanWait = now + 1.5f;
@@ -67,6 +106,7 @@
                 _cleaned++;
                 _lastCleaned = now;
                 finished.HandleTakePressed();
+                _lastCardTaken = _stopCleaningWhy != null;
                 _cleanWait = now + 1f;
                 return;
             }
@@ -76,11 +116,17 @@
             if (_table._type == ECleanTableType.ConnectParts) { ConnectParts(now); return; }
             if (_table._type != ECleanTableType.None) return;
 
-            // The table is free: start the next card.
+            // The table is free: stop here if asked to, otherwise start the next card.
+            if (_stopCleaningWhy != null) { StopCleaning(_stopCleaningWhy); return; }
             if (_table._cleanCard.CanStartActivity()) { _table.Clean(); _cleanWait = now + 0.8f; return; }
             if (_table._connectParts.CanStartActivity()) { _table.Connect(); _cleanWait = now + 0.8f; return; }
-            _table.InteractClose();
             StopCleaning("nothing left to clean");
+        }
+
+        private string CardsToClean()
+        {
+            var parameters = _player._parametersService;
+            return "to clean " + parameters.GetValue(ParameterType.DirtyCardsCount) + ", parts " + parameters.GetValue(ParameterType.DirtyPartsCount);
         }
 
         // Presses the game's automatic cleaning button, setting its price to zero just for that moment.

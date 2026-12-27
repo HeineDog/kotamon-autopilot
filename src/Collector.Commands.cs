@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 
 namespace KotamonAutopilot
 {
@@ -72,7 +72,7 @@ namespace KotamonAutopilot
         private void StopEverything()
         {
             _commands.Clear();
-            if (_cleaning) StopCleaning("stopped by a command");
+            if (_cleaning) AskToStopCleaning("stopped by a command", null);
             if (_upgrading) StopUpgrade("stopped by a command");
             if (_buyingPacks) _stopPacks = true;
             _commands.Enqueue("autopilot off");

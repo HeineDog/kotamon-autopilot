@@ -1,4 +1,4 @@
-﻿namespace KotamonAutopilot
+namespace KotamonAutopilot
 {
     // The heart of the mod: a component that Unity calls on every frame.
     //
@@ -97,17 +97,16 @@
                 return;
             }
 
-            if (clean) { if (_cleaning) StopCleaning("stopped by you"); else StartCleaning(); }
+            if (clean) { if (_cleaning) AskToStopCleaning("stopped by you", null); else StartCleaning(); }
             if (_cleaning)
             {
-                // F7 and F8 stop the cleaning and then do their own job below.
-                if (collect || autopilot) StopCleaning("stopped by you");
-                else
-                {
-                    try { CleanTick(now); }
-                    catch (Exception e) { Plugin.Logger.LogError(e); StopCleaning("error"); }
-                    return;
-                }
+                // F7 and F8 stop the cleaning; their own job starts once the table is closed.
+                if (autopilot) AskToStopCleaning("stopped by you", () => SetAutopilot(true));
+                else if (collect) AskToStopCleaning("stopped by you", ToggleCollecting);
+                if (!_cleaning) return;
+                try { CleanTick(now); }
+                catch (Exception e) { Plugin.Logger.LogError(e); StopCleaning("error"); }
+                return;
             }
 
             if (garage) MarkGarage();
