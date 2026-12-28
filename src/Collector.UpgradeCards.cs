@@ -71,7 +71,7 @@
             _swapsByQuality.TryGetValue(quality, out count);
             _swapsByQuality[quality] = count + 1;
             _status = "upgrading cards";
-            _detail = "card " + id + " -> " + quality;
+            _detail = (LoadConfig() ? DescribeCard(id) : id.ToString()) + " -> " + quality;
         }
 
         private CardInfo FindSwappableCard()

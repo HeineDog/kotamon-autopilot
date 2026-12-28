@@ -75,6 +75,16 @@
             }
         }
 
+        // The item's name in the game's language, or its internal name if there is no translation.
+        private static string GameName(PickupData data)
+        {
+            if (data._galleryCountTarget != null) data = data._galleryCountTarget;
+            string name = null;
+            try { name = I2.Loc.LocalizationManager.GetTranslation(data.Name, true, 0, true, false, null, null, true); }
+            catch { }       // no translation
+            return string.IsNullOrEmpty(name) ? data.name : name.Replace("\n", " ").Trim();
+        }
+
         [HideFromIl2Cpp]
         private TrashType TypeOf(PickupData data, SessionSave save)
         {
@@ -84,14 +94,9 @@
             // Some variants count towards another item in the gallery.
             PickupData counted = data._galleryCountTarget;
             if (counted == null) counted = data;
-            string name = null;
-            try { name = I2.Loc.LocalizationManager.GetTranslation(counted.Name, true, 0, true, false, null, null, true); }
-            catch { }       // no translation: use the internal name
-            if (string.IsNullOrEmpty(name)) name = counted.name;
-
             type = new TrashType();
             type.Id = data.GalleryCountId;
-            type.Name = name.Replace("\n", " ").Trim();
+            type.Name = GameName(data);
             type.Counts = !AchievementsService.IsGalleryExcluded(_config, counted)
                 && counted.TrashAchievementCatalogVersion <= save.trashAchievementCatalogVersion;
             _types[data.Pointer] = type;

@@ -50,7 +50,7 @@ namespace KotamonAutopilot
                 // Opening a new pile could lose the item: better to stop.
                 Plugin.Logger.LogError("Can't pick up " + item.Data.name + " (" + type + "): autopilot off, no pile opened");
                 SetAutopilot(false);
-                _detail = "item to pick up by hand: " + type;
+                _detail = "item to pick up by hand: " + GameName(item.Data);
                 return true;
             }
             _pickTries[item.Pointer] = tries + 1;
@@ -86,10 +86,10 @@ namespace KotamonAutopilot
         {
             if (!IsLoose(_carried)) { SetCarryStep(CarryStep.None, now, 0.2f); return; }
             EJunkType type = _carried.Data.JunkType;
-            string name = _carried.Data.name;
+            PickupData data = _carried.Data;
             if (!_player.Pick(_carried, false)) { SetCarryStep(CarryStep.None, now, 0.5f); return; }
-            _detail = type + ": " + name;
-            Plugin.Logger.LogInfo("Taken " + _detail);
+            _detail = IsCard(type) ? "card picked up" : GameName(data);
+            Plugin.Logger.LogInfo("Taken " + type + ": " + data.name);
             // Cards fly into the collection on their own; rare items must be carried.
             if (IsCard(type)) { _cards++; SetCarryStep(CarryStep.None, now, 0.5f); }
             else SetCarryStep(CarryStep.WaitInHand, now, 0.8f);

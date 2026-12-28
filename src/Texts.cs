@@ -73,6 +73,16 @@ namespace KotamonAutopilot
             return translated;
         }
 
+        // A translated line, tidied up for the panels: it starts with a capital letter, and French puts a space before colons.
+        public static string ForPanel(string line)
+        {
+            string text = Tr(line);
+            if (Current == "fr") text = text.Replace(" : ", ": ").Replace(": ", " : ");
+            if (text.Length == 0 || !char.IsLower(text[0])) return text;
+            char first = Current == "tr" && text[0] == 'i' ? '\u0130' : char.ToUpperInvariant(text[0]);     // Turkish has a dotted capital I
+            return first + text.Substring(1);
+        }
+
         // Translates one text found in a line, putting its numbers back in place of the # signs.
         private static string TranslateMatch(Match match)
         {

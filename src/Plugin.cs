@@ -2,7 +2,7 @@
 {
     // Entry point of the mod: BepInEx creates this class when the game starts.
     // It reads the settings and adds the Collector component, which does all the work.
-    [BepInPlugin("heinedog.kotamon.autopilot", "Kotamon Autopilot", "3.12.3")]
+    [BepInPlugin("heinedog.kotamon.autopilot", "Kotamon Autopilot", "3.12.5")]
     public class Plugin : BasePlugin
     {
         // Writes to BepInEx\LogOutput.log.

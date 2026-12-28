@@ -159,7 +159,7 @@
             shop.HandleBuyBoxButtonClicked();
             int left = _player._parametersService.GetValue(ParameterType.Money);
             if (left < money && _packsOpened % 10 == 0) Plugin.Logger.LogInfo("Pack bought for " + (money - left) + ", money left " + left);
-            _detail = left.ToString();
+            _detail = "Money: " + left;
             _packWait = now + 0.8f;
         }
 

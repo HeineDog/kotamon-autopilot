@@ -135,7 +135,7 @@
         private string CardsToClean()
         {
             var parameters = _player._parametersService;
-            return "to clean " + parameters.GetValue(ParameterType.DirtyCardsCount) + ", parts " + parameters.GetValue(ParameterType.DirtyPartsCount);
+            return "To clean: " + parameters.GetValue(ParameterType.DirtyCardsCount) + "   Parts: " + parameters.GetValue(ParameterType.DirtyPartsCount);
         }
 
         // Presses the game's automatic cleaning button, setting its price to zero just for that moment.

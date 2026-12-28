@@ -1,6 +1,6 @@
 ﻿namespace KotamonAutopilot
 {
-    // F9 on a card opened in the album: the chance of finding that card in a pack, and how many packs are needed.
+    // F9 on a card opened in the album: how many packs until that card comes out, and how rare it is in general.
     // While a card is marked its panel stays on screen and follows every change, and cleaning and upgrading stop
     // as soon as the card is certain to come out of the packs that can be opened now. F9 again removes the mark.
     //
@@ -10,7 +10,7 @@
     public partial class Collector
     {
         private const int MaxForecastPacks = 400;
-        private const int ChanceTrials = 2000;  // imaginary packs opened to measure the chance
+        private const int RarityTrials = 4000;  // random packs opened to measure how rare the card is
         private const int FoilPoints = 81;      // a Foil card is worth 81 Torn ones: 3 x 3 x 3 x 3
         private const long WorkPerFrame = 8;    // milliseconds: more would make the game stutter
 
@@ -33,15 +33,16 @@
         private bool _forecastBroken;           // it failed once: don't try again until a card is marked
         private PlayerCollectionController _cardAlbum;
 
-        // The update in progress: first the packs to open now, then the same after upgrading, then the chance.
+        // The update in progress: first the packs to open now, then the same after upgrading, then how rare the card is.
         private PackRun _runNow, _runUpgraded;
-        private SessionSave _ownedNow, _ownedUpgraded;
-        private int _trials, _foundNow, _foundUpgraded;
+        private SessionSave _owned;
+        private int _trials, _found;
         private UnityEngine.Random.State _trialRandom;  // the trials' own random numbers, separate from the game's
         private bool _refreshing;
         private long _cardsSeen;                // stands for the cards and the pack number of the last update
         private float _nextCardCheck, _nextPackCount;
-        private string _copyText, _foilText, _chanceText;
+        private string _copyText, _foilText;
+        private int _averagePacks;              // the card comes out once every so many packs; 0 if not known
 
         // The packs expected by the last forecast, by number, to compare them with the real ones.
         private Dictionary<int, string> _expectedPacks = new Dictionary<int, string>();
@@ -64,7 +65,8 @@
             _forecastBroken = _refreshing = false;
             _cardsSeen = 0;
             _nextCardCheck = _nextPackCount = 0f;
-            _copyText = _foilText = _chanceText = "...";
+            _copyText = _foilText = "...";
+            _averagePacks = 0;
             ShowCardMessage(unmark ? "card unmarked" : "...");
             if (!unmark && LoadConfig()) LogPackOdds();
             return true;
@@ -145,10 +147,8 @@
             int id = Plugin.Card.Value;
             _runNow = NewRun(save, id, false, MaxForecastPacks, true);
             _runUpgraded = NewRun(save, id, true, MaxForecastPacks, true);
-            _ownedNow = CopyForForecast(save);
-            _ownedUpgraded = CopyForForecast(save);
-            SwapAll(_ownedUpgraded.cards);
-            _trials = _foundNow = _foundUpgraded = 0;
+            _owned = CopyForForecast(save);
+            _trials = _found = 0;
             _trialRandom = UnityEngine.Random.state;
             _refreshing = true;
         }
@@ -169,16 +169,15 @@
             {
                 OpenNext(_runUpgraded);
                 if (!_runUpgraded.Done) return;
-                _copyText = PackCount(_runNow.NextCopy) + "   upgrading first " + PackCount(_runUpgraded.NextCopy);
-                _foilText = PackCount(_runNow.Foil) + "   upgrading first " + PackCount(_runUpgraded.Foil);
+                _copyText = PackCount(_runNow.NextCopy) + "   (upgrading first: " + PackCount(_runUpgraded.NextCopy) + ")";
+                _foilText = PackCount(_runNow.Foil) + "   (upgrading first: " + PackCount(_runUpgraded.Foil) + ")";
             }
             else
             {
-                if (RandomPackHas(_ownedNow, _runNow.Card)) _foundNow++;
-                if (RandomPackHas(_ownedUpgraded, _runNow.Card)) _foundUpgraded++;
-                if (++_trials < ChanceTrials) return;
-                _chanceText = Percent(_foundNow) + "   upgrading first " + Percent(_foundUpgraded);
-                Plugin.Logger.LogInfo("Marked card, chance per pack " + _chanceText);
+                if (RandomPackHas(_owned, _runNow.Card)) _found++;
+                if (++_trials < RarityTrials) return;
+                _averagePacks = _found == 0 ? 0 : Mathf.RoundToInt((float)RarityTrials / _found);
+                Plugin.Logger.LogInfo("Marked card, found in " + _found + " random packs out of " + RarityTrials);
                 _refreshing = false;
             }
             BuildCardLines();
@@ -189,13 +188,14 @@
             int id = Plugin.Card.Value;
             SessionSave save = SaveForForecast();
             if (id == 0 || save == null || _runNow == null || _runNow.Card != id) return;
-            var lines = new List<string> { "MARKED CARD", "Packs until next copy " + _copyText };
-            if (save.foilCardIds == null || !save.foilCardIds.Contains(id)) lines.Add("Packs until Foil " + _foilText);
-            lines.Add("Packs you can open now " + _affordablePacks);
+            var lines = new List<string> { "MARKED CARD", "Packs until next copy: " + _copyText };
+            if (save.foilCardIds == null || !save.foilCardIds.Contains(id)) lines.Add("Packs until Foil: " + _foilText);
+            lines.Add("Packs you can open now: " + _affordablePacks);
             if (_runNow.NextCopy > 0 && _runNow.NextCopy <= _affordablePacks) lines.Add("buy and open packs with F6");
             lines.Add(DescribeCard(id));
-            lines.Add("Points " + PointsOf(_cardAlbum._cardInfos, id) + "/" + FoilPoints + "   Copies " + CopiesOf(_cardAlbum._cardInfos, id));
-            lines.Add("Chance per pack " + _chanceText);
+            lines.Add("Points: " + PointsOf(_cardAlbum._cardInfos, id) + "/" + FoilPoints + "   Copies: " + CopiesOf(_cardAlbum._cardInfos, id));
+            // Unlike the numbers above, this is not about the packs to come: it tells whether they are lucky.
+            if (_averagePacks > 0) lines.Add("On average it comes out every " + _averagePacks + " packs");
             _cardLines = lines;
         }
 
@@ -247,11 +247,6 @@
         }
 
         private static string PackCount(int packs) { return packs == 0 ? "> " + MaxForecastPacks : packs.ToString(); }
-
-        private static string Percent(int found)
-        {
-            return (100f * found / ChanceTrials).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%";
-        }
 
         // Only what the roll looks at: the cards, the limited ones already found and the save's ID.
         // The cards come from the album: the list in the save is up to date only after the game has saved.

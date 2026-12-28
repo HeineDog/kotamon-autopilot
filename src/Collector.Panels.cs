@@ -1,7 +1,7 @@
 ﻿namespace KotamonAutopilot
 {
     // The panels on the right of the screen, and the language they are shown in.
-    // All texts are written in English here and translated by Texts.Tr when they are drawn.
+    // All texts are written in English here and translated by Texts.ForPanel when they are drawn.
     public partial class Collector
     {
         private static readonly string[] Help =
@@ -62,15 +62,15 @@
         private List<string> StatusLines(bool packs, bool upgrade)
         {
             string title, total;
-            if (packs) { title = "CARD PACKS  -  F6 to stop"; total = "Packs opened " + _packsOpened; }
-            else if (upgrade) { title = "UPGRADING CARDS  -  F11"; total = "Swaps done " + _swaps; }
-            else if (_cleaning) { title = "CLEANING CARDS  -  F10 to stop"; total = "Cards done " + _cleaned; }
-            else if (_autopilot) { title = "AUTOPILOT  -  F8 to stop"; total = "Items " + _taken + "   Bags " + _bags + "   Beers " + _beers; }
-            else { title = "COLLECTING  -  F7 to stop"; total = "Items " + _taken; }
+            if (packs) { title = "CARD PACKS  -  F6 to stop"; total = "Packs opened: " + _packsOpened; }
+            else if (upgrade) { title = "UPGRADING CARDS  -  F11 to stop"; total = "Swaps done: " + _swaps; }
+            else if (_cleaning) { title = "CLEANING CARDS  -  F10 to stop"; total = "Cards done: " + _cleaned; }
+            else if (_autopilot) { title = "AUTOPILOT  -  F8 to stop"; total = "Items: " + _taken + "   Bags: " + _bags + "   Beers: " + _beers; }
+            else { title = "COLLECTING  -  F7 to stop"; total = "Items: " + _taken; }
 
             var lines = new List<string> { title, _status, _detail, total };
-            if (_autopilot) lines.Add("Cards " + _cards + "   Rares " + _rares + "   Piles " + _pilesOpened);
-            if (_autopilot && _throwBonus > 0) lines.Add("Throw bonus " + _throwBonus);
+            if (_autopilot) lines.Add("Cards: " + _cards + "   Rares: " + _rares + "   Piles: " + _pilesOpened);
+            if (_autopilot && _throwBonus > 0) lines.Add("Throw bonus: " + _throwBonus);
             return lines;
         }
 
@@ -90,7 +90,7 @@
             float height = 16f * _scale;
             for (int i = 0; i < lines.Count; i++)
             {
-                texts[i] = Texts.Tr(lines[i]);
+                texts[i] = Texts.ForPanel(lines[i]);
                 keys[i] = TakeKey(ref texts[i]);
                 float room = keys[i] == null ? textWidth : textWidth - keyWidth;
                 heights[i] = Mathf.Max(lineHeight, _style.CalcHeight(new GUIContent(texts[i]), room));

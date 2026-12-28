@@ -13,7 +13,7 @@ namespace KotamonAutopilot
     //   Collector.CleanCards.cs    F10
     //   Collector.UpgradeCards.cs  F11
     //   Collector.CardPacks.cs     F6
-    //   Collector.Forecast.cs      F9 on an album card: its chance in the packs
+    //   Collector.Forecast.cs      F9 on an album card: packs until it comes out
     //   Collector.Commands.cs      commands read from a file
     //   Collector.MissingTypes.cs  list of the types still below the target
     //   Collector.Panels.cs        on-screen panels and language
@@ -227,8 +227,9 @@ namespace KotamonAutopilot
             _lastPick = now;
             _errors = 0;
             _status = "working";
-            _detail = data.name + ": " + before + " / " + Plugin.Target.Value;
-            if (_taken <= 10 || _taken % 100 == 0) Plugin.Logger.LogInfo("Taken #" + _taken + " " + _detail);
+            // Once the target is reached, only the count matters.
+            _detail = GameName(data) + ": " + before + (before < Plugin.Target.Value ? " / " + Plugin.Target.Value : "");
+            if (_taken <= 10 || _taken % 100 == 0) Plugin.Logger.LogInfo("Taken #" + _taken + " " + data.name + ": " + before + " / " + Plugin.Target.Value);
         }
 
         // The game's settings: prices, throw bonuses, excluded items. False if they are not loaded yet.

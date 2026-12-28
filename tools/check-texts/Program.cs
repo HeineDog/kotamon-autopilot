@@ -11,7 +11,7 @@ int problems = 0;
 var field = typeof(Texts).GetField("Keys", BindingFlags.NonPublic | BindingFlags.Static);
 string[] keys = ((string)field.GetRawConstantValue()).Split('|');
 // Texts that are the same in some languages.
-string[] sameAllowed = { "Autopilot", "AUTOPILOT", "Rares" };
+string[] sameAllowed = { "Autopilot", "AUTOPILOT", "Rares", "Points" };
 
 foreach (string language in Texts.Languages)
 {
@@ -34,15 +34,17 @@ foreach (string language in Texts.Languages)
 // Examples of real lines.
 string[] examples =
 {
-    "AUTOPILOT  -  F8 to stop", "Items 120   Bags 3   Beers 2", "Cards 5   Rares 1   Piles 2", "Cards done 7",
-    "UNDER 1000 IN THE PILES: 3", "Can  412/1000  (18 here)", "DONE: no more cards to upgrade", "to clean 12, parts 4",
-    "card 31 -> Good", "F8   Autopilot", "close the album first"
+    "AUTOPILOT  -  F8 to stop", "throwing the bag", "Items: 120   Bags: 3   Beers: 2", "Cards: 5   Rares: 1   Piles: 2", "Cards done: 7",
+    "UNDER 1000 IN THE PILES: 3", "Can  412/1000  (18 here)", "DONE: no more cards to upgrade", "To clean: 12   Parts: 4",
+    "Dark #11 (Legendary) -> Foil", "Packs until Foil: 11   (upgrading first: 12)", "Points: 73/81   Copies: 5",
+    "On average it comes out every 110 packs", "OUT OF BEER: waiting for energy", "Money: 6694", "card picked up",
+    "opening a pack", "card unmarked", "F8   Autopilot", "close the album first"
 };
-foreach (string language in new[] { "it", "en", "de", "ja" })
+foreach (string language in new[] { "it", "en", "fr", "de", "tr", "ja" })
 {
     Texts.Use(language);
     Console.WriteLine("== " + language);
-    foreach (string example in examples) Console.WriteLine("   " + Texts.Tr(example));
+    foreach (string example in examples) Console.WriteLine("   " + Texts.ForPanel(example));
 }
 
 // How the game's languages are recognised, from their code and name.
