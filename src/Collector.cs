@@ -13,6 +13,7 @@ namespace KotamonAutopilot
     //   Collector.CleanCards.cs    F10
     //   Collector.UpgradeCards.cs  F11
     //   Collector.CardPacks.cs     F6
+    //   Collector.Forecast.cs      F9 on an album card: its chance in the packs
     //   Collector.Commands.cs      commands read from a file
     //   Collector.MissingTypes.cs  list of the types still below the target
     //   Collector.Panels.cs        on-screen panels and language
@@ -61,6 +62,7 @@ namespace KotamonAutopilot
         {
             float now = Time.unscaledTime;
             FollowLanguage(now);
+            FollowMarkedCard(now);
             if (Plugin.CommandFile.Value)
             {
                 try { RunCommands(now); }
@@ -109,7 +111,11 @@ namespace KotamonAutopilot
                 return;
             }
 
-            if (garage) MarkGarage();
+            if (garage)
+            {
+                try { if (!MarkAlbumCard()) MarkGarage(); }
+                catch (Exception e) { Plugin.Logger.LogError("Could not mark: " + e); }
+            }
             if (autopilot) SetAutopilot(!_autopilot);
             if (collect)
             {

@@ -12,7 +12,7 @@ An unofficial mod for **KOTAMON** (Steam, single-player) that automates trash co
 | F6 | Open the card packs you have, then spend all your money on more and open those too (press twice) |
 | F7 | Collect the trash around you |
 | F8 | Autopilot |
-| F9 | Mark the spot in the garage where rare items are dropped |
+| F9 | Mark the spot in the garage where rare items are dropped. With a card opened in the album: show its chance per pack and how many packs until the next copy and its Foil. While a card is marked the numbers stay on screen and follow every change, and F10 and F11 stop as soon as it is certain to come out of the packs you can open. F9 again removes the mark |
 | F10 | Clean and piece together cards, for free |
 | F11 | Upgrade cards (3 identical copies become 1 better one) |
 
@@ -78,7 +78,7 @@ With `CommandFile = true`, the mod can be driven by a script while the game runs
 .\tools\send-command.ps1 clean, upgrade, 'autopilot on'
 ```
 
-Commands run one after the other: `clean` (like F10), `upgrade` (F11), `packs` (F6), `autopilot on`, `autopilot off` (F8) and `stop`, which drops the queue and stops everything. A save must be loaded. They are read from `BepInEx\autopilot-commands.txt` on your PC, and results are written to `BepInEx\LogOutput.log`; nothing is opened to the network.
+Commands run one after the other: `clean` (like F10), `upgrade` (F11), `packs` (F6), `forecast` (again for the card marked with F9, without opening packs), `autopilot on`, `autopilot off` (F8) and `stop`, which drops the queue and stops everything. A save must be loaded. They are read from `BepInEx\autopilot-commands.txt` on your PC, and results are written to `BepInEx\LogOutput.log`; nothing is opened to the network.
 
 ## Project layout
 

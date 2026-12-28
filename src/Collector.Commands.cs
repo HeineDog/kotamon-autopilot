@@ -3,7 +3,7 @@ using System.IO;
 namespace KotamonAutopilot
 {
     // Commands from the file BepInEx\autopilot-commands.txt, one per line, run one after the other:
-    // clean, upgrade, packs, autopilot on, autopilot off, stop. See tools\send-command.ps1.
+    // clean, upgrade, packs, forecast, autopilot on, autopilot off, stop. See tools\send-command.ps1.
     public partial class Collector
     {
         private const int MaxCommands = 10;
@@ -55,6 +55,7 @@ namespace KotamonAutopilot
                     case "clean":
                     case "upgrade":
                     case "packs":
+                    case "forecast":
                     case "autopilot on":
                     case "autopilot off":
                         _commands.Enqueue(command);
@@ -127,6 +128,9 @@ namespace KotamonAutopilot
                 case "upgrade":
                     StartUpgrade();
                     if (!_upgrading) FinishCommand("not started: " + _status);
+                    break;
+                case "forecast":
+                    FinishCommand(Forecast());
                     break;
                 case "autopilot on":
                     SetAutopilot(true);

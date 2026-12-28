@@ -9,6 +9,7 @@
         private float _lastCleaned;     // when the last card was finished, to notice if it gets stuck
         private string _stopCleaningWhy;    // set when asked to stop: the current card is finished first
         private bool _lastCardTaken;        // asked to stop, and the current card has been taken
+        private bool _checkMarkedCard;      // look at the marked card before going on: at the start and after each card
         private Action _afterCleaning;      // what to do once the table is closed (F7 and F8), or null
 
         private void StartCleaning()
@@ -22,6 +23,8 @@
             _cleanWait = 0f;
             _stopCleaningWhy = null;
             _lastCardTaken = false;
+            _affordablePacks = CountAffordablePacks();
+            _checkMarkedCard = true;
             _afterCleaning = null;
             _lastCleaned = Time.unscaledTime;
             _detail = "";
@@ -88,6 +91,11 @@
 
             // The game starts the next card by itself: close the table without waiting for it to be free.
             if (_lastCardTaken) { StopCleaning(_stopCleaningWhy); return; }
+            if (_checkMarkedCard)
+            {
+                _checkMarkedCard = false;
+                if (MarkedCardIsComing()) { StopCleaning("marked card in the next packs"); return; }
+            }
 
             if (!_table._isInteractionActive)
             {
@@ -107,6 +115,7 @@
                 _lastCleaned = now;
                 finished.HandleTakePressed();
                 _lastCardTaken = _stopCleaningWhy != null;
+                _checkMarkedCard = true;
                 _cleanWait = now + 1f;
                 return;
             }

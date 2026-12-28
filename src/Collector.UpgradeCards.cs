@@ -21,6 +21,7 @@
             _album = UnityObject.FindObjectOfType<PlayerCollectionController>();
             if (_album == null || _album._cardInfos == null || _album._cardsSettings == null) { _status = "collection not found"; return; }
             if (_album._isOpen || _album._isClosing) { _status = "close the album first"; return; }
+            _affordablePacks = CountAffordablePacks();
             _upgrading = true;
             _upgradeWait = 0f;
             Plugin.Logger.LogInfo("Upgrading started, card groups: " + _album._cardInfos.Count);
@@ -47,6 +48,12 @@
             if (_album._isOpen || _album._isClosing) { StopUpgrade("album open"); return; }
 
             CardInfo card = FindSwappableCard();
+            if (card != null && MarkedCardIsComing())
+            {
+                _album.RefreshSwapAvailability();
+                StopUpgrade("marked card in the next packs");
+                return;
+            }
             if (card == null)
             {
                 _album.RefreshSwapAvailability();

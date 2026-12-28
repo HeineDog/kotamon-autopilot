@@ -11,7 +11,7 @@
             "F6   Buy and open packs",
             "F7   Collect around you",
             "F8   Autopilot",
-            "F9   Mark the garage",
+            "F9   Mark the garage or an album card",
             "F10  Clean cards",
             "F11  Upgrade cards"
         };
@@ -32,7 +32,8 @@
             bool packs = _showPacksPanel && (_buyingPacks || lingering && !_upgrading);
             bool upgrade = !packs && (_upgrading || lingering);
             bool active = _collecting || _cleaning || packs || upgrade;
-            if (!active && !Plugin.ShowHelp.Value) return;
+            bool card = ShowCardPanel();
+            if (!active && !card && !Plugin.ShowHelp.Value) return;
             try
             {
                 _scale = Mathf.Max(1f, Screen.height / 1080f);
@@ -40,11 +41,12 @@
                 {
                     _style = new GUIStyle(GUI.skin.label);
                     _style.fontStyle = FontStyle.Bold;
-                    _style.wordWrap = false;
+                    _style.wordWrap = true;
                 }
                 // Each panel goes below the previous one.
                 float y = 20f * _scale;
                 if (active) y = DrawPanel(StatusLines(packs, upgrade), y, 24, 560f, true);
+                if (card) y = DrawPanel(_cardLines, y, 20, 620f, true);
                 if (_autopilot && _missing != null) y = DrawPanel(_missing, y, 18, 460f, false);
                 if (Plugin.ShowHelp.Value) DrawPanel(new List<string>(Help), y, 18, 400f, false);
             }
@@ -73,24 +75,54 @@
         }
 
         // Draws a panel and returns the position just below it. Sizes are for a 1080p screen.
+        // Lines that are too long continue on the next row; after a key such as F9, below the text and not the key.
         [HideFromIl2Cpp]
         private float DrawPanel(List<string> lines, float y, int fontSize, float width, bool highlightSecond)
         {
             _style.fontSize = (int)(fontSize * _scale);
             float lineHeight = fontSize * 1.42f * _scale;
-            float height = lineHeight * lines.Count + 16f * _scale;
+            float textWidth = (width - 28f) * _scale, keyWidth = fontSize * 2.3f * _scale;
+
+            // First measure every line, to know how tall the panel is.
+            var texts = new string[lines.Count];
+            var keys = new string[lines.Count];
+            var heights = new float[lines.Count];
+            float height = 16f * _scale;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                texts[i] = Texts.Tr(lines[i]);
+                keys[i] = TakeKey(ref texts[i]);
+                float room = keys[i] == null ? textWidth : textWidth - keyWidth;
+                heights[i] = Mathf.Max(lineHeight, _style.CalcHeight(new GUIContent(texts[i]), room));
+                height += heights[i];
+            }
+
             float x = Screen.width - (width + 20f) * _scale;
             GUI.color = new Color(0f, 0f, 0f, 0.72f);
             GUI.DrawTexture(new Rect(x, y, width * _scale, height), Texture2D.whiteTexture);
+            float lineX = x + 14f * _scale, lineY = y + 8f * _scale;
             for (int i = 0; i < lines.Count; i++)
             {
                 GUI.color = i == 0 ? new Color(0.55f, 0.85f, 1f)                            // title: light blue
                     : i == 1 && highlightSecond ? new Color(1f, 0.85f, 0.3f)                // status: yellow
                     : Color.white;
-                GUI.Label(new Rect(x + 14f * _scale, y + 8f * _scale + lineHeight * i, (width - 20f) * _scale, lineHeight), Texts.Tr(lines[i]), _style);
+                float indent = keys[i] == null ? 0f : keyWidth;
+                if (indent > 0f) GUI.Label(new Rect(lineX, lineY, keyWidth, lineHeight), keys[i], _style);
+                GUI.Label(new Rect(lineX + indent, lineY, textWidth - indent, heights[i]), texts[i], _style);
+                lineY += heights[i];
             }
             GUI.color = Color.white;
             return y + height + 10f * _scale;
+        }
+
+        // Splits "F9   Mark the garage" into the key, which is returned, and the rest. Null if there is no key.
+        private static string TakeKey(ref string text)
+        {
+            int space = text.IndexOf(' ');
+            if (space < 2 || space > 3 || text[0] != 'F' || !char.IsDigit(text[1])) return null;
+            string key = text.Substring(0, space);
+            text = text.Substring(space).TrimStart();
+            return key;
         }
 
         // Follows the language set in the game's options, even while playing.

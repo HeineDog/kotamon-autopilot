@@ -12,7 +12,7 @@ Mod non ufficiale per **KOTAMON** (Steam, giocatore singolo) che automatizza la 
 | F6 | Apre i pacchi di carte che hai, poi spende tutti i soldi per comprarne altri e apre anche quelli (va premuto due volte) |
 | F7 | Raccoglie i rifiuti intorno a te |
 | F8 | Pilota automatico |
-| F9 | Segna il punto del garage dove lasciare i rari |
+| F9 | Segna il punto del garage dove lasciare i rari. Con una carta aperta nell'album: mostra la probabilità per pacchetto e quanti ne servono per la prossima copia e per la Foil. Finché una carta è marcata i numeri restano a schermo e seguono ogni cambiamento, e F10 e F11 si fermano appena è certo che esca dai pacchetti che puoi aprire. Un altro F9 toglie il segno |
 | F10 | Pulisce e ricompone le carte, gratis |
 | F11 | Potenzia le carte (3 copie uguali diventano 1 migliore) |
 
@@ -77,7 +77,7 @@ Con `CommandFile = true` la mod si può comandare con uno script, anche con il g
 .\tools\send-command.ps1 clean, upgrade, 'autopilot on'
 ```
 
-I comandi vengono eseguiti in fila: `clean` (come F10), `upgrade` (F11), `packs` (F6), `autopilot on`, `autopilot off` (F8) e `stop`, che svuota la coda e ferma tutto. Serve una partita caricata. La mod li legge da `BepInEx\autopilot-commands.txt` sul tuo PC e scrive i risultati in `BepInEx\LogOutput.log`; non apre nulla verso la rete.
+I comandi vengono eseguiti in fila: `clean` (come F10), `upgrade` (F11), `packs` (F6), `forecast` (di nuovo per la carta marcata con F9, senza aprire pacchetti), `autopilot on`, `autopilot off` (F8) e `stop`, che svuota la coda e ferma tutto. Serve una partita caricata. La mod li legge da `BepInEx\autopilot-commands.txt` sul tuo PC e scrive i risultati in `BepInEx\LogOutput.log`; non apre nulla verso la rete.
 
 ## Struttura
 

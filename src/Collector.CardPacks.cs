@@ -30,7 +30,7 @@
             _confirmUntil = 0f;
             _showPacksPanel = true;
             _panelUntil = Time.unscaledTime + 10f;
-            _packsOpened = _packsFound = 0;
+            _packsOpened = _packsFound = _packsAsExpected = _packsUnexpected = 0;
             _detail = "";
             _player = UnityObject.FindObjectOfType<PlayerPickupController>();
             _office = UnityObject.FindObjectOfType<OfficeDoor>();
@@ -42,13 +42,22 @@
             _packWait = 0f;
             _lastPack = Time.unscaledTime;
             _loosePacks.Clear();
-            foreach (var item in UnityObject.FindObjectsOfType<JunkPickup>())
-                if (IsLoose(item) && item.Data.JunkType == EJunkType.CardBox) _loosePacks.Enqueue(item);
+            foreach (var item in FindLoosePacks()) _loosePacks.Enqueue(item);
             _status = "buying a pack";
             _wasInBackground = Application.runInBackground;
             Application.runInBackground = true;
             _buyingPacks = true;
             Plugin.Logger.LogInfo("Card packs: " + _loosePacks.Count + " already here, then buying with money " + _moneyBeforePacks);
+        }
+
+        // The packs lying around, usually in the garage.
+        [HideFromIl2Cpp]
+        private static List<JunkPickup> FindLoosePacks()
+        {
+            var packs = new List<JunkPickup>();
+            foreach (var item in UnityObject.FindObjectsOfType<JunkPickup>())
+                if (IsLoose(item) && item.Data.JunkType == EJunkType.CardBox) packs.Add(item);
+            return packs;
         }
 
         private void StopPacks(string why)
@@ -59,7 +68,8 @@
             _status = "DONE: " + why;
             _commandResult = why + ", packs " + _packsOpened;
             int money = _player == null ? 0 : _player._parametersService.GetValue(ParameterType.Money);
-            Plugin.Logger.LogInfo("Card packs finished (" + why + "): opened " + _packsOpened + " (" + _packsFound + " already here), money " + _moneyBeforePacks + " -> " + money);
+            Plugin.Logger.LogInfo("Card packs finished (" + why + "): opened " + _packsOpened + " (" + _packsFound + " already here), money " + _moneyBeforePacks + " -> " + money
+                + (_packsAsExpected + _packsUnexpected == 0 ? "" : ", as forecast " + _packsAsExpected + ", different " + _packsUnexpected));
             if (_player != null && _player._pickup == null) _player.EnsureBagInHands();
         }
 
@@ -95,6 +105,7 @@
             {
                 _cardsShown = false;
                 _packsOpened++;
+                CheckForecast();
                 _lastPack = now;
                 _packWait = now + 0.4f;
                 return;
