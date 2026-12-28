@@ -42,6 +42,7 @@
         private long _cardsSeen;                // stands for the cards and the pack number of the last update
         private float _nextCardCheck, _nextPackCount;
         private string _copyText, _foilText;
+        private string _copyUpgraded, _foilUpgraded;    // the same after upgrading; null while not known
         private int _averagePacks;              // the card comes out once every so many packs; 0 if not known
 
         // The packs expected by the last forecast, by number, to compare them with the real ones.
@@ -66,6 +67,7 @@
             _cardsSeen = 0;
             _nextCardCheck = _nextPackCount = 0f;
             _copyText = _foilText = "...";
+            _copyUpgraded = _foilUpgraded = null;
             _averagePacks = 0;
             ShowCardMessage(unmark ? "card unmarked" : "...");
             if (!unmark && LoadConfig()) LogPackOdds();
@@ -163,14 +165,15 @@
                 Remember(_runNow);
                 _copyText = PackCount(_runNow.NextCopy);
                 _foilText = PackCount(_runNow.Foil);
+                _copyUpgraded = _foilUpgraded = null;
                 Plugin.Logger.LogInfo("Marked card " + DescribeCard(_runNow.Card) + ": next copy in " + _copyText + ", Foil in " + _foilText + ", can open " + _affordablePacks);
             }
             else if (!_runUpgraded.Done)
             {
                 OpenNext(_runUpgraded);
                 if (!_runUpgraded.Done) return;
-                _copyText = PackCount(_runNow.NextCopy) + "   (upgrading first: " + PackCount(_runUpgraded.NextCopy) + ")";
-                _foilText = PackCount(_runNow.Foil) + "   (upgrading first: " + PackCount(_runUpgraded.Foil) + ")";
+                _copyUpgraded = PackCount(_runUpgraded.NextCopy);
+                _foilUpgraded = PackCount(_runUpgraded.Foil);
             }
             else
             {
@@ -188,8 +191,9 @@
             int id = Plugin.Card.Value;
             SessionSave save = SaveForForecast();
             if (id == 0 || save == null || _runNow == null || _runNow.Card != id) return;
-            var lines = new List<string> { "MARKED CARD", "Packs until next copy: " + _copyText };
-            if (save.foilCardIds == null || !save.foilCardIds.Contains(id)) lines.Add("Packs until Foil: " + _foilText);
+            var lines = new List<string> { "MARKED CARD" };
+            AddPackLines(lines, "Packs until next copy: ", _copyText, _copyUpgraded);
+            if (save.foilCardIds == null || !save.foilCardIds.Contains(id)) AddPackLines(lines, "Packs until Foil: ", _foilText, _foilUpgraded);
             lines.Add("Packs you can open now: " + _affordablePacks);
             if (_runNow.NextCopy > 0 && _runNow.NextCopy <= _affordablePacks) lines.Add("buy and open packs with F6");
             lines.Add(DescribeCard(id));
@@ -197,6 +201,14 @@
             // Unlike the numbers above, this is not about the packs to come: it tells whether they are lucky.
             if (_averagePacks > 0) lines.Add("On average it comes out every " + _averagePacks + " packs");
             _cardLines = lines;
+        }
+
+        // Upgrading is mentioned only when it makes a difference, on a line of its own.
+        [HideFromIl2Cpp]
+        private static void AddPackLines(List<string> lines, string label, string now, string upgraded)
+        {
+            lines.Add(label + now);
+            if (upgraded != null && upgraded != now) lines.Add("      upgrading first: " + upgraded);
         }
 
         // The "forecast" command: the same numbers, all at once.
