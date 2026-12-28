@@ -12,7 +12,7 @@
 
         private void StartUpgrade()
         {
-            _showPacksPanel = false;
+            _showPacksPanel = _showSalePanel = false;
             StopCollecting();
             _panelUntil = Time.unscaledTime + 10f;
             _detail = "";
@@ -21,7 +21,9 @@
             _album = UnityObject.FindObjectOfType<PlayerCollectionController>();
             if (_album == null || _album._cardInfos == null || _album._cardsSettings == null) { _status = "collection not found"; return; }
             if (_album._isOpen || _album._isClosing) { _status = "close the album first"; return; }
-            _affordablePacks = CountAffordablePacks();
+            try { StartPlan(); }
+            catch (Exception e) { Plugin.Logger.LogError(e); _status = "error"; return; }
+            _status = _planning ? "looking for the best point" : "upgrading cards";
             _upgrading = true;
             _upgradeWait = 0f;
             Plugin.Logger.LogInfo("Upgrading started, card groups: " + _album._cardInfos.Count);
@@ -42,22 +44,29 @@
         // Does one swap at a time, until no card has enough copies.
         private void UpgradeTick(float now)
         {
+            if (_planning)
+            {
+                if (_album == null) { StopUpgrade("collection not available"); return; }
+                if (!PlanTick()) return;
+            }
             if (now < _upgradeWait) return;
             _upgradeWait = now + 0.12f;
             if (_album == null) { StopUpgrade("collection not available"); return; }
             if (_album._isOpen || _album._isClosing) { StopUpgrade("album open"); return; }
 
             CardInfo card = FindSwappableCard();
-            if (card != null && MarkedCardIsComing())
-            {
-                _album.RefreshSwapAvailability();
-                StopUpgrade("marked card in the next packs");
-                return;
-            }
             if (card == null)
             {
+                // Nothing left to swap: look for the duplicates worth selling, then finish.
+                if (_plan != null && !_saleSearched || _saleSearching)
+                {
+                    _status = "looking for copies to sell";
+                    _upgradeWait = 0f;
+                    if (!SaleTick()) return;
+                    BuildCardLines();
+                }
                 _album.RefreshSwapAvailability();
-                StopUpgrade("no more cards to upgrade");
+                StopUpgrade(_plan != null ? "best point for the marked card" : "no more cards to upgrade");
                 return;
             }
 
@@ -66,6 +75,7 @@
             if (!Swap(card, nextQuality)) return;
 
             _swaps++;
+            CountSwap(id);
             string quality = nextQuality.ToString();
             int count;
             _swapsByQuality.TryGetValue(quality, out count);
@@ -78,7 +88,7 @@
         {
             var cards = _album._cardInfos;
             for (int i = 0; i < cards.Count; i++)
-                if (_album.IsSwapAvailable(cards[i])) return cards[i];
+                if (IsSwapAllowed(cards[i].Id) && _album.IsSwapAvailable(cards[i])) return cards[i];
             return null;
         }
 

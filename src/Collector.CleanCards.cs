@@ -25,6 +25,7 @@
             _lastCardTaken = false;
             _affordablePacks = CountAffordablePacks();
             _checkMarkedCard = true;
+            StartWatchingCleaning();
             _afterCleaning = null;
             _lastCleaned = Time.unscaledTime;
             _detail = "";
@@ -95,6 +96,7 @@
             {
                 _checkMarkedCard = false;
                 if (MarkedCardIsComing()) { StopCleaning("marked card in the next packs"); return; }
+                if (IsMarkedCardCloser()) { StopCleaning("the marked card is closer"); return; }
             }
 
             if (!_table._isInteractionActive)

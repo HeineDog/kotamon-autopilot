@@ -3,7 +3,7 @@ using System.IO;
 namespace KotamonAutopilot
 {
     // Commands from the file BepInEx\autopilot-commands.txt, one per line, run one after the other:
-    // clean, upgrade, packs, forecast, autopilot on, autopilot off, stop. See tools\send-command.ps1.
+    // clean, upgrade, packs, sell, sell value, forecast, autopilot on, autopilot off, stop. See tools\send-command.ps1.
     public partial class Collector
     {
         private const int MaxCommands = 10;
@@ -55,6 +55,8 @@ namespace KotamonAutopilot
                     case "clean":
                     case "upgrade":
                     case "packs":
+                    case "sell":
+                    case "sell value":
                     case "forecast":
                     case "autopilot on":
                     case "autopilot off":
@@ -75,6 +77,7 @@ namespace KotamonAutopilot
             _commands.Clear();
             if (_cleaning) AskToStopCleaning("stopped by a command", null);
             if (_upgrading) StopUpgrade("stopped by a command");
+            if (_selling) StopSelling("stopped by a command");
             if (_buyingPacks) _stopPacks = true;
             _commands.Enqueue("autopilot off");
         }
@@ -86,7 +89,7 @@ namespace KotamonAutopilot
 
             // Never interrupt a bag in the air, a rare item in hand or another job.
             bool handsBusy = _autopilot && (_carryStep != CarryStep.None || _throwStep != ThrowStep.None);
-            if (_cleaning || _upgrading || _buyingPacks || handsBusy)
+            if (_cleaning || _upgrading || _buyingPacks || _selling || handsBusy)
             {
                 if (waited > 300f) FinishCommand("not started: still busy");
                 return false;
@@ -129,6 +132,13 @@ namespace KotamonAutopilot
                     StartUpgrade();
                     if (!_upgrading) FinishCommand("not started: " + _status);
                     break;
+                case "sell":
+                    StartSelling();
+                    if (!_selling) FinishCommand("not started: " + _status);
+                    break;
+                case "sell value":
+                    FinishCommand(SaleValue());
+                    break;
                 case "forecast":
                     FinishCommand(Forecast());
                     break;
@@ -145,7 +155,7 @@ namespace KotamonAutopilot
 
         private bool IsCommandRunning()
         {
-            return _command == "clean" && _cleaning || _command == "upgrade" && _upgrading || _command == "packs" && _buyingPacks;
+            return _command == "clean" && _cleaning || _command == "upgrade" && _upgrading || _command == "packs" && _buyingPacks || _command == "sell" && _selling;
         }
 
         private void FinishCommand(string result)

@@ -20,6 +20,7 @@
             if (now < _confirmUntil) { StartPacks(); return; }
             _confirmUntil = _panelUntil = now + 4f;
             _showPacksPanel = true;
+            _showSalePanel = false;
             _status = "press F6 again to spend all the money";
             _detail = "";
         }
@@ -29,6 +30,7 @@
             StopCollecting();
             _confirmUntil = 0f;
             _showPacksPanel = true;
+            _showSalePanel = false;
             _panelUntil = Time.unscaledTime + 10f;
             _packsOpened = _packsFound = _packsAsExpected = _packsUnexpected = 0;
             _detail = "";

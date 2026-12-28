@@ -8,11 +8,12 @@ Mod non ufficiale per **KOTAMON** (Steam, giocatore singolo) che automatizza la 
 
 | Tasto | Funzione |
 |---|---|
+| F4 | Vende i doppioni delle carte di cui hai già la Foil. Va premuto due volte: la prima mostra solo quante carte e quanti soldi. Tiene sempre una Foil e non vende mai Limited, carte senza Foil e, con una carta marcata, quelle della stessa rarità. Le vendite non si annullano |
 | F5 | Mostra / nascondi l'elenco dei comandi |
 | F6 | Apre i pacchi di carte che hai, poi spende tutti i soldi per comprarne altri e apre anche quelli (va premuto due volte) |
 | F7 | Raccoglie i rifiuti intorno a te |
 | F8 | Pilota automatico |
-| F9 | Segna il punto del garage dove lasciare i rari. Con una carta aperta nell'album: mostra quanti pacchetti servono per la prossima copia e per la Foil, e quanto è rara la carta in media. Finché una carta è marcata i numeri restano a schermo e seguono ogni cambiamento, e F10 e F11 si fermano appena è certo che esca dai pacchetti che puoi aprire. Un altro F9 toglie il segno |
+| F9 | Segna il punto del garage dove lasciare i rari. Con una carta aperta nell'album: mostra quanti pacchetti servono per la prossima copia e per la Foil, e quanto è rara la carta in media. Finché una carta è marcata i numeri restano a schermo e seguono ogni cambiamento, F10 si ferma appena una carta pulita la avvicina, e F11 calcola prima quali potenziamenti la avvicinano di più e lascia fuori gli altri; poi suggerisce quali doppioni vendere per avvicinarla ancora, senza vendere nulla. Un altro F9 toglie il segno |
 | F10 | Pulisce e ricompone le carte, gratis |
 | F11 | Potenzia le carte (3 copie uguali diventano 1 migliore) |
 
@@ -77,7 +78,7 @@ Con `CommandFile = true` la mod si può comandare con uno script, anche con il g
 .\tools\send-command.ps1 clean, upgrade, 'autopilot on'
 ```
 
-I comandi vengono eseguiti in fila: `clean` (come F10), `upgrade` (F11), `packs` (F6), `forecast` (di nuovo per la carta marcata con F9, senza aprire pacchetti), `autopilot on`, `autopilot off` (F8) e `stop`, che svuota la coda e ferma tutto. Serve una partita caricata. La mod li legge da `BepInEx\autopilot-commands.txt` sul tuo PC e scrive i risultati in `BepInEx\LogOutput.log`; non apre nulla verso la rete.
+I comandi vengono eseguiti in fila: `clean` (come F10), `upgrade` (F11), `packs` (F6), `sell` (F4, senza chiedere), `sell value` (cosa venderebbe, senza vendere), `forecast` (di nuovo per la carta marcata con F9, senza aprire pacchetti), `autopilot on`, `autopilot off` (F8) e `stop`, che svuota la coda e ferma tutto. Serve una partita caricata. La mod li legge da `BepInEx\autopilot-commands.txt` sul tuo PC e scrive i risultati in `BepInEx\LogOutput.log`; non apre nulla verso la rete.
 
 ## Struttura
 

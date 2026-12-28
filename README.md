@@ -8,11 +8,12 @@ An unofficial mod for **KOTAMON** (Steam, single-player) that automates trash co
 
 | Key | Function |
 |---|---|
+| F4 | Sell the spare copies of the cards whose Foil you own. Press it twice: the first time it only shows how many cards and how much money. It always keeps one Foil, and never sells limited cards, cards without a Foil or, with a card marked, the cards as rare as it. Sales can't be undone |
 | F5 | Show / hide the list of controls |
 | F6 | Open the card packs you have, then spend all your money on more and open those too (press twice) |
 | F7 | Collect the trash around you |
 | F8 | Autopilot |
-| F9 | Mark the spot in the garage where rare items are dropped. With a card opened in the album: show how many packs until the next copy and its Foil, and how rare the card is on average. While a card is marked the numbers stay on screen and follow every change, and F10 and F11 stop as soon as it is certain to come out of the packs you can open. F9 again removes the mark |
+| F9 | Mark the spot in the garage where rare items are dropped. With a card opened in the album: show how many packs until the next copy and its Foil, and how rare the card is on average. While a card is marked the numbers stay on screen and follow every change, F10 stops as soon as a cleaned card brings it closer, and F11 works out in advance which upgrades bring it closest and leaves the others out; it then suggests which duplicates to sell to bring it even closer, without selling anything. F9 again removes the mark |
 | F10 | Clean and piece together cards, for free |
 | F11 | Upgrade cards (3 identical copies become 1 better one) |
 
@@ -78,7 +79,7 @@ With `CommandFile = true`, the mod can be driven by a script while the game runs
 .\tools\send-command.ps1 clean, upgrade, 'autopilot on'
 ```
 
-Commands run one after the other: `clean` (like F10), `upgrade` (F11), `packs` (F6), `forecast` (again for the card marked with F9, without opening packs), `autopilot on`, `autopilot off` (F8) and `stop`, which drops the queue and stops everything. A save must be loaded. They are read from `BepInEx\autopilot-commands.txt` on your PC, and results are written to `BepInEx\LogOutput.log`; nothing is opened to the network.
+Commands run one after the other: `clean` (like F10), `upgrade` (F11), `packs` (F6), `sell` (F4, without asking), `sell value` (what it would sell, without selling), `forecast` (again for the card marked with F9, without opening packs), `autopilot on`, `autopilot off` (F8) and `stop`, which drops the queue and stops everything. A save must be loaded. They are read from `BepInEx\autopilot-commands.txt` on your PC, and results are written to `BepInEx\LogOutput.log`; nothing is opened to the network.
 
 ## Project layout
 

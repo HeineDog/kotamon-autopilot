@@ -1,8 +1,8 @@
 ﻿namespace KotamonAutopilot
 {
     // F9 on a card opened in the album: how many packs until that card comes out, and how rare it is in general.
-    // While a card is marked its panel stays on screen and follows every change, and cleaning and upgrading stop
-    // as soon as the card is certain to come out of the packs that can be opened now. F9 again removes the mark.
+    // While a card is marked its panel stays on screen and follows every change. F9 again removes the mark.
+    // How it guides cleaning and upgrading is in Collector.BestUpgrade.cs.
     //
     // The game rolls each pack from the save's own ID and the pack's number, so the next ones can be worked out.
     // The roll also looks at how many copies of each card are owned: the result changes if other cards arrive first.
@@ -89,7 +89,7 @@
         // Called on every frame: notices the changes and works out the new numbers a little at a time.
         private void FollowMarkedCard(float now)
         {
-            if (Plugin.Card.Value == 0 || _forecastBroken) return;
+            if (Plugin.Card.Value == 0 || _forecastBroken || _selling || _upgrading && (_planning || _saleSearching)) return;
             try
             {
                 // Let the first part finish, or many quick changes in a row would never show a number.
@@ -194,6 +194,7 @@
             var lines = new List<string> { "MARKED CARD" };
             AddPackLines(lines, "Packs until next copy: ", _copyText, _copyUpgraded);
             if (save.foilCardIds == null || !save.foilCardIds.Contains(id)) AddPackLines(lines, "Packs until Foil: ", _foilText, _foilUpgraded);
+            AddSaleLines(lines);
             lines.Add("Packs you can open now: " + _affordablePacks);
             if (_runNow.NextCopy > 0 && _runNow.NextCopy <= _affordablePacks) lines.Add("buy and open packs with F6");
             lines.Add(DescribeCard(id));
@@ -221,6 +222,7 @@
             _cardsSeen = CardsSignature(save);
             StartRefresh(save);
             while (_refreshing) RefreshStep();
+            LogRivalPacks();
             return string.Join(" | ", _cardLines.GetRange(1, _cardLines.Count - 1));
         }
 
@@ -254,7 +256,9 @@
             var player = UnityObject.FindObjectOfType<PlayerPickupController>();
             if (Plugin.Card.Value == 0 || player == null || player._parametersService == null || !LoadConfig()) return 0;
             int money = player._parametersService.GetValue(ParameterType.Money) - Plugin.Reserve.Value;
-            int price = _config.CardBox.Price;
+            // The shop applies the discount of the collectibles found, if any.
+            var bonus = AllServices.Get<CollectibleBonusService>();
+            int price = bonus == null ? _config.CardBox.Price : Mathf.CeilToInt(bonus.GetShopPrice(_config.CardBox.Price));
             return FindLoosePacks().Count + (price > 0 && money > 0 ? money / price : 0);
         }
 

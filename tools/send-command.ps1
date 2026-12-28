@@ -1,7 +1,7 @@
 ﻿# Sends commands to the running mod, which runs them in order. Needs CommandFile = true in the mod's settings.
 # Example: .\tools\send-command.ps1 clean, upgrade, 'autopilot on'
 param(
-    [Parameter(Mandatory)][ValidateSet('clean', 'upgrade', 'packs', 'forecast', 'autopilot on', 'autopilot off', 'stop')][string[]]$Command,
+    [Parameter(Mandatory)][ValidateSet('clean', 'upgrade', 'packs', 'sell', 'sell value', 'forecast', 'autopilot on', 'autopilot off', 'stop')][string[]]$Command,
     [string]$GameDir
 )
 $ErrorActionPreference = 'Stop'

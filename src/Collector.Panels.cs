@@ -7,6 +7,7 @@
         private static readonly string[] Help =
         {
             "MOD CONTROLS",
+            "F4   Sell spare cards",
             "F5   Show / hide controls",
             "F6   Buy and open packs",
             "F7   Collect around you",
@@ -19,7 +20,7 @@
         private GUIStyle _style;
         private float _scale;               // 1 on a 1080p screen, more on larger ones
         private float _panelUntil;          // the packs and upgrade panels stay a while after they end
-        private bool _showPacksPanel;       // which of those two
+        private bool _showPacksPanel;       // packs instead of upgrade; the sale has its own
         private bool _panelsBroken;         // it failed once: don't try again
         private bool _languageBroken;
         private float _nextLanguageCheck;
@@ -29,9 +30,10 @@
         {
             if (_panelsBroken) return;
             bool lingering = !_collecting && !_cleaning && Time.unscaledTime < _panelUntil;
-            bool packs = _showPacksPanel && (_buyingPacks || lingering && !_upgrading);
-            bool upgrade = !packs && (_upgrading || lingering);
-            bool active = _collecting || _cleaning || packs || upgrade;
+            bool sale = _showSalePanel && !_buyingPacks && !_upgrading && (_selling || lingering);
+            bool packs = !sale && _showPacksPanel && (_buyingPacks || lingering && !_upgrading);
+            bool upgrade = !sale && !packs && (_upgrading || lingering);
+            bool active = _collecting || _cleaning || sale || packs || upgrade;
             bool card = ShowCardPanel();
             if (!active && !card && !Plugin.ShowHelp.Value) return;
             try
@@ -45,7 +47,7 @@
                 }
                 // Each panel goes below the previous one.
                 float y = 20f * _scale;
-                if (active) y = DrawPanel(StatusLines(packs, upgrade), y, 24, 560f, true);
+                if (active) y = DrawPanel(StatusLines(sale, packs, upgrade), y, 24, 560f, true);
                 if (card) y = DrawPanel(_cardLines, y, 20, 620f, true);
                 if (_autopilot && _missing != null) y = DrawPanel(_missing, y, 18, 460f, false);
                 if (Plugin.ShowHelp.Value) DrawPanel(new List<string>(Help), y, 18, 400f, false);
@@ -59,10 +61,11 @@
 
         // The main panel: title, what is being done, last result and totals.
         [HideFromIl2Cpp]
-        private List<string> StatusLines(bool packs, bool upgrade)
+        private List<string> StatusLines(bool sale, bool packs, bool upgrade)
         {
             string title, total;
-            if (packs) { title = "CARD PACKS  -  F6 to stop"; total = "Packs opened: " + _packsOpened; }
+            if (sale) { title = "SELLING CARDS  -  F4 to stop"; total = "Cards sold: " + _sold; }
+            else if (packs) { title = "CARD PACKS  -  F6 to stop"; total = "Packs opened: " + _packsOpened; }
             else if (upgrade) { title = "UPGRADING CARDS  -  F11 to stop"; total = "Swaps done: " + _swaps; }
             else if (_cleaning) { title = "CLEANING CARDS  -  F10 to stop"; total = "Cards done: " + _cleaned; }
             else if (_autopilot) { title = "AUTOPILOT  -  F8 to stop"; total = "Items: " + _taken + "   Bags: " + _bags + "   Beers: " + _beers; }

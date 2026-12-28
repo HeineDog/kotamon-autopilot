@@ -13,7 +13,10 @@ namespace KotamonAutopilot
     //   Collector.CleanCards.cs    F10
     //   Collector.UpgradeCards.cs  F11
     //   Collector.CardPacks.cs     F6
+    //   Collector.SellCards.cs     F4
     //   Collector.Forecast.cs      F9 on an album card: packs until it comes out
+    //   Collector.BestUpgrade.cs   the best swaps and when to stop cleaning, for the marked card
+    //   Collector.SaleAdvice.cs    which duplicates to sell, for the marked card
     //   Collector.Commands.cs      commands read from a file
     //   Collector.MissingTypes.cs  list of the types still below the target
     //   Collector.Panels.cs        on-screen panels and language
@@ -29,6 +32,7 @@ namespace KotamonAutopilot
         // Required by Il2CppInterop to create the component.
         public Collector(IntPtr ptr) : base(ptr) { }
 
+        private readonly Hotkey _sellKey = new Hotkey(Hotkey.F4);
         private readonly Hotkey _helpKey = new Hotkey(Hotkey.F5);
         private readonly Hotkey _packsKey = new Hotkey(Hotkey.F6);
         private readonly Hotkey _collectKey = new Hotkey(Hotkey.F7);
@@ -71,12 +75,12 @@ namespace KotamonAutopilot
 
             // Read every key on every frame, or a press could be noticed late.
             bool help = _helpKey.Pressed(), packs = _packsKey.Pressed(), collect = _collectKey.Pressed(), autopilot = _autopilotKey.Pressed();
-            bool garage = _garageKey.Pressed(), clean = _cleanKey.Pressed(), upgrade = _upgradeKey.Pressed();
+            bool garage = _garageKey.Pressed(), clean = _cleanKey.Pressed(), upgrade = _upgradeKey.Pressed(), sell = _sellKey.Pressed();
             if (!Application.isFocused)
             {
                 // The keys are meant for another window, but the jobs already running carry on.
-                help = packs = collect = autopilot = garage = clean = upgrade = false;
-                if (!_autopilot && !_cleaning && !_upgrading && !_buyingPacks) return;
+                help = packs = collect = autopilot = garage = clean = upgrade = sell = false;
+                if (!_autopilot && !_cleaning && !_upgrading && !_buyingPacks && !_selling) return;
             }
 
             if (help) Plugin.ShowHelp.Value = !Plugin.ShowHelp.Value;
@@ -89,6 +93,14 @@ namespace KotamonAutopilot
                 catch (Exception e) { Plugin.Logger.LogError(e); StopPacks("error"); }
                 return;
             }
+            if (_selling)
+            {
+                if (sell) { StopSelling("stopped by you"); return; }
+                try { SellTick(); }
+                catch (Exception e) { Plugin.Logger.LogError(e); StopSelling("error"); }
+                return;
+            }
+            if (sell && !_cleaning && !_upgrading) { AskOrStartSelling(now); return; }
             if (packs && !_cleaning && !_upgrading) { AskOrStartPacks(now); return; }
 
             if (upgrade && !_cleaning) { if (_upgrading) StopUpgrade("stopped by you"); else StartUpgrade(); }
