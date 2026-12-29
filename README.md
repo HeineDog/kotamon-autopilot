@@ -13,7 +13,7 @@ An unofficial mod for **KOTAMON** (Steam, single-player) that automates trash co
 | F6 | Open the card packs you have, then spend all your money on more and open those too (press twice) |
 | F7 | Collect the trash around you |
 | F8 | Autopilot |
-| F9 | Mark the spot in the garage where rare items are dropped. With a card opened in the album: show how many packs until the next copy and its Foil, and how rare the card is on average. While a card is marked the numbers stay on screen and follow every change, F10 stops as soon as a cleaned card brings it closer, and F11 works out in advance which upgrades bring it closest and leaves the others out; it then suggests which duplicates to sell to bring it even closer, without selling anything. F9 again removes the mark |
+| F9 | Mark the spot in the garage where rare items are dropped. With a card opened in the album: show how many packs until the next copy and its Foil, and how rare the card is on average. While a card is marked the numbers stay on screen and follow every change, F10 stops as soon as a cleaned card brings it closer, and F11 works out in advance which upgrades bring it closest and leaves the others out; it then suggests which duplicates to sell to bring it even closer, by name and place in the album, without selling anything. F9 again removes the mark |
 | F10 | Clean and piece together cards, for free |
 | F11 | Upgrade cards (3 identical copies become 1 better one) |
 

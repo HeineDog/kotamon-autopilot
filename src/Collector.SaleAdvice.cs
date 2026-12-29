@@ -109,7 +109,7 @@
             {
                 int owned = CopiesOf(_cardAlbum._cardInfos, _salePlan.Rivals[i]);
                 if (owned > _salePlan.Copies[i] || owned < _saleCopies[i]) { ForgetSales(); return; }
-                if (owned > _saleCopies[i]) left.Add("      " + DescribeCard(_salePlan.Rivals[i]) + ": " + (owned - _saleCopies[i]));
+                if (owned > _saleCopies[i]) left.Add("      " + CardInAlbum(_salePlan.Rivals[i]) + ": " + (owned - _saleCopies[i]));
             }
             if (left.Count == 0) { ForgetSales(); return; }
             lines.Add("Copies to sell to get it in " + _saleScore % 1000 + " packs");

@@ -197,7 +197,7 @@
             AddSaleLines(lines);
             lines.Add("Packs you can open now: " + _affordablePacks);
             if (_runNow.NextCopy > 0 && _runNow.NextCopy <= _affordablePacks) lines.Add("buy and open packs with F6");
-            lines.Add(DescribeCard(id));
+            lines.Add(CardInAlbum(id));
             lines.Add("Points: " + PointsOf(_cardAlbum._cardInfos, id) + "/" + FoilPoints + "   Copies: " + CopiesOf(_cardAlbum._cardInfos, id));
             // Unlike the numbers above, this is not about the packs to come: it tells whether they are lucky.
             if (_averagePacks > 0) lines.Add("On average it comes out every " + _averagePacks + " packs");
@@ -390,10 +390,36 @@
             return copies;
         }
 
+        // For the log: the colour and the number inside the game, which starts from 0.
         private string DescribeCard(int id)
         {
             PickupData data = _config.CardsSettings.GetCardData(id);
             return data == null || data._cardData == null ? id.ToString() : data._cardData.SetType + " #" + data._cardData.Index + " (" + data._cardData.Rarity + ")";
+        }
+
+        // For the screen: the name written on the card and its place in the album, counting from 1.
+        private string CardInAlbum(int id)
+        {
+            PickupData data = _config.CardsSettings.GetCardData(id);
+            if (data == null || data._cardData == null) return id.ToString();
+            // The album's own list: each page shows its cards in this order.
+            var page = _config.CardsSettings.GetCardsByRarity(data._cardData.SetType);
+            int place = 0;
+            for (int i = 0; page != null && i < page.Length; i++) if (page[i] != null && page[i].Id == id) place = i + 1;
+            string where = place == 0 ? "" : ", card " + place + " of " + page.Length;
+            return CardName(data) + " (" + data._cardData.SetType + where + ")";
+        }
+
+        // The Blue Edition gives some cards a name of their own.
+        private static string CardName(PickupData data)
+        {
+            CardData card = data._cardData;
+            var saves = AllServices.Get<SaveService>();
+            bool blue = saves != null && saves.Mode == ContentMode.BlueEdition && card.BlueStats != null && !string.IsNullOrEmpty(card.BlueName);
+            string key = blue ? card.BlueName : data.Name, name = null;
+            try { name = I2.Loc.LocalizationManager.GetTranslation(key, true, 0, true, false, null, null, true); }
+            catch { }
+            return string.IsNullOrWhiteSpace(name) ? key : name.Replace("\n", " ").Trim();
         }
 
         private static string DescribePack(CardBoxRewardsSave pack)

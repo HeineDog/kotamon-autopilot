@@ -36,7 +36,7 @@ string[] examples =
 {
     "AUTOPILOT  -  F8 to stop", "throwing the bag", "Items: 120   Bags: 3   Beers: 2", "Cards: 5   Rares: 1   Piles: 2", "Cards done: 7",
     "UNDER 1000 IN THE PILES: 3", "Can  412/1000  (18 here)", "DONE: no more cards to upgrade", "To clean: 12   Parts: 4",
-    "Dark #11 (Legendary) -> Foil", "Packs until Foil: 11", "      upgrading first: 12", "Points: 73/81   Copies: 5",
+    "Kotaang (Light, card 11 of 12) -> Foil", "      Kotaang (Light, card 11 of 12): 1", "Packs until Foil: 11", "      upgrading first: 12", "Points: 73/81   Copies: 5",
     "On average it comes out every 110 packs", "OUT OF BEER: waiting for energy", "Money: 6694", "card picked up",
     "opening a pack", "card unmarked", "F8   Autopilot", "close the album first"
 };
